@@ -1,0 +1,27 @@
+name: Build PDF
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Tambahkan folder naskah lain di sini, misalnya [proposal-skripsi, skripsi]
+        project: [proposal-skripsi]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilasi ${{ matrix.project }}
+        uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: ${{ matrix.project }}
+          root_file: main.tex
+      - name: Unggah PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-pdf
+          path: ${{ matrix.project }}/build/main.pdf

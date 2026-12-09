@@ -1,0 +1,15 @@
+# Hasil kompilasi LaTeX (berlaku untuk semua folder naskah)
+build/
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+
+# macOS
+.DS_Store

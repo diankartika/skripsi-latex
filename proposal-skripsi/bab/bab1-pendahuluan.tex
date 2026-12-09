@@ -1,0 +1,113 @@
+% !TEX root = ../main.tex
+\hypertarget{pendahuluan}{%
+\chapter{PENDAHULUAN}\label{pendahuluan}}
+
+\hypertarget{latar-belakang}{%
+\section{Latar Belakang}\label{latar-belakang}}
+
+Evaluasi heuristik merupakan metode inspeksi \textit{usability} untuk menilai antarmuka berdasarkan prinsip-prinsip \textit{usability} tanpa melibatkan pengguna (Nielsen \& Molich, 1990). Metode ini menggunakan sepuluh heuristik Nielsen sebagai acuan (Nielsen, 1994). Namun, evaluasi masih bergantung pada evaluator ahli. Satu evaluator hanya mampu menemukan sebagian masalah, sehingga diperlukan tiga hingga lima evaluator (Nielsen, 1992). Selain itu, hasil evaluasi antarevaluator sering berbeda (Hertzum \& Jacobsen, 2001). Hal ini membuat evaluasi heuristik membutuhkan biaya dan waktu, terutama jika dilakukan berulang kali.
+
+\textit{Multimodal Large Language Model} (MLLM), yaitu LLM yang memproses gambar dan teks, berpotensi mengotomatisasi evaluasi heuristik. Namun, keandalannya masih menjadi tantangan. Farias et al.~(2026) memperoleh \textit{recall} 0,622--0,757, tetapi \textit{precision} hanya 0,348--0,400 dan Cohen's kappa 0,085--0,192. Guerino et al.~(2025) menemukan bahwa GPT-4o hanya mengidentifikasi 21,2\% masalah yang ditemukan evaluator manusia. Sementara itu, Zhong et al.~(2025) mencapai cakupan 73--77\% dengan \textit{prompt} yang lebih terstruktur. Perbedaan hasil ini menunjukkan bahwa instruksi dan informasi yang diberikan turut memengaruhi kualitas evaluasi.
+
+Penelitian sebelumnya umumnya menggunakan \textit{prompt} tunggal, yaitu satu tangkapan layar untuk menghasilkan satu jawaban. Pendekatan ini membatasi kemampuan model dalam membaca elemen kecil, memahami struktur antarmuka, mengukur rasio kontras WCAG, dan memeriksa ulang temuannya. Agen berbasis LLM menawarkan pendekatan alternatif melalui siklus mengamati, menggunakan alat bantu, dan mengevaluasi hasil sebelum mengambil keputusan (Yao et al., 2023; Anthropic, 2024). Prosesnya dapat diperkuat dengan penandaan elemen bernomor (Yang, J. et al., 2023), pengaitan keputusan dengan elemen halaman (Zheng et al., 2024), serta penggunaan \textit{Agent Skill} berupa paket instruksi evaluasi yang dimuat sesuai kebutuhan (Anthropic, 2025; Li et al., 2026).
+
+Selain pendekatan berbasis agen, penggunaan beberapa model dapat mengurangi ketergantungan pada satu model melalui penggabungan keputusan. Pendekatan ini efektif apabila setiap model cukup akurat dan kesalahannya tidak saling berkorelasi (Dietterich, 2000). Namun, belum diketahui apakah konsensus beberapa model mampu menyamai kinerja satu LLM \textit{proprietary} berukuran besar.
+\hypertarget{rumusan-masalah}{%
+\section{Rumusan Masalah}\label{rumusan-masalah}}
+
+Evaluasi heuristik berbasis \textit{prompt} tunggal masih memiliki keterbatasan dalam menghasilkan temuan yang akurat dan selaras dengan penilaian ahli. Belum diketahui sejauh mana integrasi persepsi halaman, \textit{Agent Skill}, \textit{agent harness}, dan konsensus multi-model dalam agen evaluasi heuristik antarmuka web dapat meningkatkan kualitas evaluasi, serta apakah konsensus MLLM \textit{open-weight} mampu menyamai kinerja satu LLM \textit{proprietary}.
+
+\hypertarget{batasan-penelitian}{%
+\section{Batasan Penelitian}\label{batasan-penelitian}}
+
+Batasan penelitian ini adalah sebagai berikut.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Objek evaluasi adalah antarmuka web, baik berupa URL maupun tangkapan
+  layar statis, tidak termasuk aplikasi \textit{mobile native}.
+\item
+  Kriteria evaluasi adalah sepuluh heuristik Nielsen (Nielsen, 1994)
+  dengan kode H1--H10.
+\item
+  Unit analisis adalah pasangan antarmuka--heuristik berlabel biner
+  (melanggar/tidak melanggar) mengikuti Farias et al.~(2026). Lokasi
+  elemen hanya digunakan untuk presentasi dan analisis kualitatif.
+\item
+  Evaluasi dilakukan per halaman tanpa simulasi interaksi dinamis atau
+  alur antarhalaman.
+\item
+  Evaluator utama adalah Qwen3-VL-4B-Instruct, Gemma 3 4B-IT, dan
+  Phi-4-multimodal-instruct tanpa pelatihan ulang. GPT-5.4 hanya
+  digunakan sebagai pembanding.
+\item
+  Komponen yang dilatih hanya agregator regresi logistik.
+  \textit{Fine-tuning}, LoRA, dan \textit{soft prompt tuning} menjadi
+  penelitian lanjutan.
+\item
+  Dataset Farias et al.~(2026) hanya digunakan sebagai data uji
+  \textit{held-out}.
+\item
+  Eksperimen dijalankan di Kaggle (2× GPU NVIDIA T4) dan API GPT-5.4.
+\item
+  Penelitian tidak mencakup pengujian dengan pengguna akhir.
+\end{enumerate}
+
+\hypertarget{tujuan-penelitian}{%
+\section{Tujuan Penelitian}\label{tujuan-penelitian}}
+
+Tujuan penelitian ini adalah sebagai berikut.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Mengembangkan agen evaluasi heuristik untuk antarmuka web dengan modul
+  persepsi, penalaran, keputusan, dan presentasi.
+\item
+  Mengukur kualitas agen terhadap \textit{ground truth} dengan
+  \textit{precision}, \textit{recall}, F1-\textit{score}, dan Cohen's
+  kappa, lalu membandingkannya dengan \textit{baseline} Farias et
+  al.~(2026).
+\item
+  Mengukur kontribusi setiap komponen agen melalui eksperimen ablasi.
+\item
+  Membandingkan kualitas dan efisiensi konsensus MLLM
+  \textit{open-weight} dengan satu LLM \textit{proprietary}.
+\end{enumerate}
+
+\hypertarget{manfaat-penelitian}{%
+\section{Manfaat Penelitian}\label{manfaat-penelitian}}
+
+Secara akademis, penelitian ini memberikan bukti empiris mengenai
+kontribusi agen berbasis LLM dan konsensus multi-model pada evaluasi
+heuristik, serta menghasilkan dataset berlabel dan protokol pelabelan
+yang dapat digunakan kembali. Secara praktis, agen ini membantu desainer
+dan pengembang mendeteksi pelanggaran heuristik secara cepat dan berulang
+dengan menandai elemen bermasalah langsung pada antarmuka, serta dapat
+dijalankan secara lokal tanpa mengirim data ke pihak ketiga.
+
+\hypertarget{sistematika-penulisan}{%
+\section{Sistematika Penulisan}\label{sistematika-penulisan}}
+
+Proposal ini terdiri atas empat bab.
+
+\textbf{BAB I PENDAHULUAN} berisi latar belakang, rumusan masalah,
+batasan, tujuan, manfaat, dan sistematika penulisan.
+
+\textbf{BAB II TINJAUAN PUSTAKA DAN DASAR TEORI} membahas evaluasi
+\textit{usability} dan heuristik, LLM dan MLLM, \textit{prompt
+engineering}, agen berbasis LLM, \textit{Agent Skill}, konsensus
+multi-model, evaluasi LLM terhadap penilaian ahli, serta penelitian
+terdahulu dan posisi penelitian ini.
+
+\textbf{BAB III METODE DAN RANCANGAN PENELITIAN} menjelaskan tahapan
+penelitian, dataset dan protokol pelabelan, arsitektur agen, rancangan
+eksperimen ablasi, metrik evaluasi, uji statistik, dan lingkungan
+implementasi.
+
+\textbf{BAB IV JADWAL PENELITIAN} menyajikan rencana pelaksanaan dan
+luaran penelitian.
+

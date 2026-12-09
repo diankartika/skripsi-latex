@@ -1,0 +1,46 @@
+% !TEX root = main.tex
+\hypertarget{intisari}{%
+\chapter*{Intisari}\label{intisari}}
+\addcontentsline{toc}{chapter}{Intisari}
+
+\begin{center}
+\begin{singlespace}
+\textbf{REKAYASA AGEN EVALUASI HEURISTIK NIELSEN BERBASIS KONSENSUS REGRESI MULTI-MLLM PADA ANTARMUKA WEB}
+\end{singlespace}
+
+\vspace{1.5em}
+
+Dian Kartika Putri\\
+23/512622/PA/21892
+\end{center}
+
+\vspace{1.5em}
+
+Evaluasi heuristik berbasis prompt pada satu Large Language Model (LLM) mampu menemukan sebagian besar pelanggaran usability (recall 0,622--0,757), tetapi precision-nya rendah (0,348--0,400) dan kesepakatannya dengan ahli lemah (Cohen's kappa 0,085--0,192) karena model hanya melihat satu tangkapan layar, tidak dapat memeriksa ulang temuannya, dan bergantung pada satu model. Penelitian ini mengusulkan agen evaluasi heuristik Nielsen untuk antarmuka web yang dirancang untuk meningkatkan precision dan kesepakatan tersebut melalui dua pendekatan. Pendekatan pertama adalah siklus kerja agen yang memadukan persepsi halaman, Agent Skill, alat bantu pemeriksaan terukur, dan verifikasi temuan sebelum dilaporkan. Pendekatan kedua adalah konsensus tiga Multimodal LLM open-weight (Qwen3-VL, Gemma 3, dan Phi-4-multimodal) yang keputusannya digabungkan melalui agregator regresi logistik. Agen dievaluasi terhadap ground truth Farias et al.~(2026) dan dibandingkan dengan baseline prompting, model tunggal, dan GPT-5.4 melalui desain ablasi untuk mengukur kontribusi setiap komponen. Kualitas diukur dengan precision, recall, F1-score, dan Cohen's kappa, sedangkan efisiensi diukur dari jumlah token, waktu inferensi, dan biaya.
+
+\vspace{1em}
+
+\noindent\textbf{Kata kunci:} evaluasi heuristik, usability, agen LLM, multimodal large language model, open-weight, konsensus multi-model, regresi logistik, Agent Skill.
+
+\hypertarget{abstract}{%
+\chapter*{Abstract}\label{abstract}}
+\addcontentsline{toc}{chapter}{Abstract}
+
+\begin{center}
+\begin{singlespace}
+\textbf{ENGINEERING A NIELSEN HEURISTIC EVALUATION AGENT BASED ON MULTI-MLLM REGRESSION CONSENSUS FOR WEB INTERFACES}
+\end{singlespace}
+
+\vspace{1.5em}
+
+Dian Kartika Putri\\
+23/512622/PA/21892
+\end{center}
+
+\vspace{1.5em}
+
+Prompt-based heuristic evaluation with a single Large Language Model (LLM) finds most usability violations (recall 0.622--0.757), but its precision is low (0.348--0.400) and its agreement with experts is weak (Cohen's kappa 0.085--0.192), because the model sees only one screenshot, cannot re-check its findings, and relies on a single model. This study proposes a Nielsen heuristic evaluation agent for web interfaces designed to improve that precision and agreement through two approaches. The first is an agent workflow that combines page perception, Agent Skills, measurable inspection tools, and verification of findings before they are reported. The second is a consensus of three open-weight Multimodal LLMs (Qwen3-VL, Gemma 3, and Phi-4-multimodal) whose decisions are combined by a logistic regression aggregator. The agent is evaluated against the ground truth of Farias et al.~(2026) and compared with prompting baselines, single models, and GPT-5.4 through an ablation design that measures the contribution of each component. Quality is measured with precision, recall, F1-score, and Cohen's kappa, while efficiency is measured by token usage, inference time, and cost.
+
+\vspace{1em}
+
+\noindent\textbf{Keywords:} heuristic evaluation, usability, LLM agent, multimodal large language model, open-weight, multi-model consensus, logistic regression, Agent Skill.

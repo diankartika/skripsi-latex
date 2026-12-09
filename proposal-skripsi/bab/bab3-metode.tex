@@ -1,0 +1,1812 @@
+% !TEX root = ../main.tex
+\hypertarget{metode-dan-rancangan-penelitian}{%
+\chapter{METODE DAN RANCANGAN
+PENELITIAN}\label{metode-dan-rancangan-penelitian}}
+
+\hypertarget{tahapan-penelitian}{%
+\section{Tahapan Penelitian}\label{tahapan-penelitian}}
+
+Penelitian ini dilaksanakan dalam delapan tahap yang ditunjukkan pada
+Gambar 3.1. Tahapan disusun agar agen dibangun secara bertahap dan
+setiap komponennya dapat diukur kontribusinya.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Studi literatur dan identifikasi masalah.} Mengkaji evaluasi
+  heuristik, agen LLM, Agent Skill, dan konsensus multi-model, serta
+  menetapkan keterbatasan prompting tunggal sebagai masalah yang akan
+  diatasi (Subbab 1.1).
+\item
+  \textbf{Penyusunan dataset.} Menyiapkan dataset Farias et al.~(2026)
+  sebagai data uji tertahan, menyusun dataset berlabel tambahan dengan
+  protokol pelabelan, mengumpulkan halaman web tanpa label, dan menyusun
+  basis pengetahuan heuristik (Subbab 3.2).
+\item
+  \textbf{Replikasi baseline.} Menjalankan prompt asli Farias et
+  al.~(2026) dengan strategi ZS, FS, dan CoT pada GPT-5.4 serta ketiga
+  model open-weight untuk memperoleh titik acuan yang setara.
+\item
+  \textbf{Pengembangan modul persepsi.} Membangun penangkap halaman,
+  ekstraksi DOM, adaptor tangkapan layar statis, dan penandaan elemen
+  bernomor (Subbab 3.4).
+\item
+  \textbf{Pengembangan modul penalaran.} Menyusun Agent Skill per
+  heuristik beserta alat bantu pemeriksaan, lalu mengintegrasikannya
+  dengan ketiga MLLM dalam siklus kerja agen (Subbab 3.5).
+\item
+  \textbf{Pengembangan modul keputusan dan presentasi.}
+  Mengimplementasikan normalisasi keluaran, verifikasi, majority voting,
+  agregator terlatih, penandaan pelanggaran, dan laporan (Subbab 3.6 dan
+  3.7).
+\item
+  \textbf{Eksperimen ablasi.} Menjalankan seluruh konfigurasi pada data
+  uji yang sama dan mencatat keluaran mentah, token, waktu, serta biaya
+  (Subbab 3.8).
+\item
+  \textbf{Evaluasi dan analisis.} Menghitung metrik kualitas, uji
+  statistik, dan metrik efisiensi, kemudian menganalisis hasil per
+  heuristik dan per komponen (Subbab 3.9).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{figures/gambar3-1.png}
+\caption[Tahapan penelitian]{Tahapan penelitian. Kotak berwarna (tahap 4–6) adalah tahap pembangunan agen yang menjadi kontribusi utama; tahap 1–3 menyiapkan masalah, data, dan baseline, sedangkan tahap 7–8 mengukur kontribusi agen terhadap baseline tersebut.}
+\end{figure}
+
+\hypertarget{dataset}{%
+\section{Dataset}\label{dataset}}
+
+Penelitian ini menggunakan empat kelompok data dengan fungsi yang
+berbeda. Pemisahan fungsi ini penting untuk mencegah kebocoran data,
+yaitu kondisi ketika data uji ikut memengaruhi perancangan agen sehingga
+hasil pengujian menjadi terlalu optimistis. Ringkasan keempat kelompok
+data disajikan pada Tabel 3.1.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.05}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.19}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.2}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.17}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.175}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.215}}@{}}
+\caption{Kelompok data dan fungsinya dalam penelitian}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Kode
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Kelompok data
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Isi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Jumlah
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Label
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fungsi
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Kode
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Kelompok data
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Isi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Jumlah
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Label
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fungsi
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+D1 & Dataset Farias et al.~(2026) & Tangkapan layar antarmuka web
+e-commerce & 12 antarmuka (120 pasangan) & Ada, dari spesialis usability
+& Data uji tertahan untuk seluruh perbandingan utama \\
+D2 & Dataset berlabel tambahan & Tangkapan layar dari studi kasus UX dan
+evaluasi ahli & 30 antarmuka saat ini, target \(\geq\) 50 & Ada, melalui
+protokol pelabelan & Data pengembangan: contoh few-shot, pelatihan
+agregator, pemilihan ambang \\
+D3 & Halaman web tanpa label & Tangkapan layar penuh, DOM, dan metadata
+& 100--200 halaman & Tidak ada & Analisis kesepakatan antarmodel,
+stabilitas, dan efisiensi \\
+D4 & Basis pengetahuan heuristik & Definisi, daftar periksa, contoh
+pelanggaran, kriteria WCAG & 10 heuristik & Tidak relevan & Isi Agent
+Skill \\
+\end{longtable}
+
+\hypertarget{dataset-farias-d1}{%
+\subsection{Dataset Farias (D1)}\label{dataset-farias-d1}}
+
+Dataset D1 berasal dari materi pendukung Farias et al.~(2026) dan
+terdiri atas 12 antarmuka web e-commerce yang dihasilkan menggunakan
+kecerdasan buatan dalam bentuk tangkapan layar statis, diberi kode UI-01
+hingga UI-12. Setiap antarmuka memiliki anotasi pelanggaran heuristik
+dari spesialis usability. Anotasi tersebut dikonversi menjadi label
+biner pada tingkat pasangan antarmuka--heuristik. Jumlah unit analisis
+dihitung dengan Persamaan 3.1.
+
+\begin{equation}
+N = |U| \times |H| = 12 \times 10 = 120
+\tag{3.1}
+\end{equation}
+
+\textbf{Persamaan 3.1.} Jumlah unit analisis pada dataset uji, dengan
+\textbar U\textbar{} jumlah antarmuka dan \textbar H\textbar{} jumlah
+heuristik.
+
+Dataset D1 hanya digunakan pada tahap pengujian akhir. D1 tidak
+digunakan untuk memilih contoh few-shot, menyusun isi Skill, melatih
+agregator, maupun memilih ambang keputusan. Ketentuan ini menjamin bahwa
+perbandingan dengan baseline Farias et al.~(2026) dilakukan pada data
+yang tidak pernah dilihat selama pengembangan. Karena D1 tidak
+menyediakan DOM, D1 diproses melalui jalur tangkapan layar statis pada
+modul persepsi (Subbab 3.4.3).
+
+\hypertarget{dataset-berlabel-tambahan-d2}{%
+\subsection{Dataset berlabel tambahan
+(D2)}\label{dataset-berlabel-tambahan-d2}}
+
+Dataset D2 disusun untuk menjawab catatan penguji mengenai jumlah data
+dan untuk menyediakan data pengembangan yang terpisah dari data uji.
+Saat ini D2 memuat 30 antarmuka dari studi kasus Egyptian Railways,
+Blinkit, Unimart, dan Gymshark, dengan target minimal 50 antarmuka.
+Sumber tambahan berasal dari studi kasus UX yang dipublikasikan
+(misalnya di Behance dan Medium) serta video evaluasi heuristik oleh
+praktisi UX. Kriteria inklusi adalah: (1) antarmuka web atau web
+responsif; (2) tangkapan layar cukup jelas untuk dibaca; dan (3) studi
+kasus menjelaskan masalah usability secara eksplisit.
+
+Studi kasus umumnya hanya menyebutkan sebagian masalah. Jika label hanya
+diambil dari masalah yang disebutkan, heuristik yang tidak disebut akan
+otomatis berlabel 0 padahal belum tentu bebas pelanggaran. Untuk
+mengurangi risiko label negatif yang keliru ini, pelabelan dilakukan
+dengan protokol berikut.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Ekstraksi temuan sumber.} Setiap masalah yang disebutkan dalam
+  studi kasus dicatat beserta elemen terkait dan dipetakan ke salah satu
+  heuristik H1--H10.
+\item
+  \textbf{Inspeksi lengkap.} Anotator pertama (peneliti) melakukan
+  evaluasi heuristik penuh terhadap setiap antarmuka untuk sepuluh
+  heuristik, dengan temuan sumber sebagai bukti awal. Aturan bukti yang
+  digunakan sama dengan aturan pada Skill, yaitu hanya pelanggaran yang
+  terlihat pada antarmuka statis yang dicatat.
+\item
+  \textbf{Validasi silang.} Anotator kedua yang memiliki pengalaman
+  UI/UX melabeli ulang minimal 30\% antarmuka secara independen.
+  Kesepakatan diukur dengan Cohen's kappa (Persamaan 3.25), dengan
+  target \(\kappa\) \(\geq\) 0,60.
+\item
+  \textbf{Rekonsiliasi.} Perbedaan label didiskusikan hingga mencapai
+  kesepakatan. Apabila target kappa belum tercapai, pedoman pelabelan
+  diperbaiki dan proses validasi diulang.
+\item
+  \textbf{Dokumentasi.} Setiap label disimpan bersama sumber, elemen,
+  dan justifikasi singkat sehingga dapat ditelusuri.
+\end{enumerate}
+
+\hypertarget{halaman-web-tanpa-label-d3}{%
+\subsection{Halaman web tanpa label
+(D3)}\label{halaman-web-tanpa-label-d3}}
+
+Dataset D3 dikumpulkan menggunakan modul persepsi agen (Subbab 3.4) dari
+100--200 URL halaman web publik dengan domain beragam, misalnya
+e-commerce, layanan publik, pendidikan, dan portal berita. Untuk setiap
+halaman disimpan tangkapan layar penuh, potongan per viewport, snapshot
+DOM, serta metadata berupa URL, waktu pengambilan, dan ukuran viewport.
+Metadata ini diperlukan karena halaman web dapat berubah sewaktu-waktu.
+
+Karena tidak berlabel, D3 tidak digunakan untuk mengklaim akurasi. D3
+digunakan untuk tiga analisis: (1) kesepakatan antarmodel menggunakan
+Fleiss' kappa (Persamaan 3.26); (2) stabilitas keputusan agen ketika
+dijalankan ulang pada halaman yang sama; dan (3) efisiensi, yaitu token
+dan waktu inferensi pada halaman nyata yang lebih panjang daripada D1.
+Kesepakatan antarmodel tidak dianggap sebagai bukti kebenaran, karena
+beberapa model dapat sepakat pada keputusan yang salah.
+
+\hypertarget{basis-pengetahuan-heuristik-d4}{%
+\subsection{Basis pengetahuan heuristik
+(D4)}\label{basis-pengetahuan-heuristik-d4}}
+
+Catatan penguji menyarankan penambahan dataset untuk memperoleh
+pemahaman tentang heuristik. Saran ini diwujudkan sebagai basis
+pengetahuan D4 yang menjadi isi Agent Skill. Untuk setiap heuristik, D4
+memuat: (1) definisi dan penjelasan dari Nielsen (1994); (2) daftar
+periksa (\emph{checklist}) hal yang dapat diamati pada antarmuka statis;
+(3) contoh pelanggaran dan bukan pelanggaran yang diambil dari lipatan
+pelatihan D2, bukan dari D1; dan (4) kriteria terukur yang relevan,
+misalnya rasio kontras minimum WCAG 2.2 (W3C, 2023) untuk keterbacaan
+teks. Dengan demikian, pengetahuan heuristik disediakan secara eksplisit
+kepada agen dan dapat diperiksa, bukan hanya diandalkan dari pengetahuan
+internal model.
+
+\hypertarget{pembagian-data-dan-validasi-silang}{%
+\subsection{Pembagian data dan validasi
+silang}\label{pembagian-data-dan-validasi-silang}}
+
+Karena ukuran D2 kecil, pelatihan agregator dan pemilihan ambang
+dilakukan dengan validasi silang 5-lipatan (\emph{5-fold
+cross-validation}) pada D2. Pembagian dilakukan pada tingkat antarmuka,
+bukan pada tingkat pasangan antarmuka--heuristik, sehingga sepuluh
+pasangan dari satu antarmuka selalu berada pada lipatan yang sama.
+Pembagian juga dikelompokkan berdasarkan sumber studi kasus
+(\emph{grouped split}) bila memungkinkan, agar antarmuka dari produk
+yang sama tidak muncul sekaligus di data latih dan data validasi.
+Setelah konfigurasi final ditetapkan, agregator dilatih ulang pada
+seluruh D2 dan diuji satu kali pada D1.
+
+\hypertarget{rancangan-umum-agen}{%
+\section{Rancangan Umum Agen}\label{rancangan-umum-agen}}
+
+Agen yang diusulkan menerima sebuah antarmuka web, baik berupa URL
+maupun tangkapan layar, lalu menghasilkan keputusan pelanggaran untuk
+sepuluh heuristik Nielsen beserta lokasi elemen yang melanggar. Agen
+terdiri atas empat modul yang ditunjukkan pada Gambar 3.2. Secara
+formal, agen dapat dinyatakan sebagai komposisi keempat modul pada
+Persamaan 3.2.
+
+\begin{equation}
+\mathbf{A}(x) = \text{Present}\Big(\text{Decide}\big(\{\, \text{Reason}_{m}(\text{Perceive}(x),\, c) \,\}_{m \in M}\big)\Big)
+\tag{3.2}
+\end{equation}
+
+\textbf{Persamaan 3.2.} Komposisi agen, dengan x antarmuka masukan, c
+konteks evaluasi (Skill, alat bantu, dan strategi prompting), dan M =
+\{Qwen3-VL, Gemma 3, Phi-4-multimodal\} himpunan model evaluator.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{figures/gambar3-2.png}
+\caption[Arsitektur agen]{Arsitektur agen evaluasi heuristik. Gambar ini menunjukkan struktur statis agen, yaitu komponen apa saja yang ada di setiap modul dan bagaimana data mengalir antarmodul. Kotak berwarna adalah konteks evaluasi yang memuat Skill dan prompt.}
+\end{figure}
+
+Keempat modul pada Gambar 3.2 memiliki tanggung jawab sebagai berikut.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Modul persepsi} mengubah antarmuka masukan menjadi
+  representasi yang dapat diproses model, yaitu potongan gambar per
+  viewport dan daftar elemen terstruktur dengan nomor penanda. Modul ini
+  memiliki dua jalur masukan. Jalur URL menggunakan peramban otomatis
+  untuk membuka halaman dan mengekstraksi DOM, sedangkan jalur tangkapan
+  layar statis menggunakan detektor elemen UI karena DOM tidak tersedia.
+  Kedua jalur menghasilkan skema elemen yang sama (Subbab 3.4).
+\item
+  \textbf{Modul penalaran} menjalankan evaluasi heuristik. Setiap model
+  evaluator menerima konteks evaluasi yang identik, yaitu Agent Skill
+  H1--H10, alat bantu pemeriksaan terukur, prompt dengan strategi ZS,
+  FS, atau CoT, serta skema keluaran JSON. Setiap model menjalankan
+  siklus agen secara independen tanpa melihat keluaran model lain
+  (Subbab 3.5).
+\item
+  \textbf{Modul keputusan} menormalisasi keluaran setiap model menjadi
+  sepuluh label biner, memverifikasi temuan, lalu menggabungkan
+  keputusan ketiga model melalui majority voting k-dari-n atau agregator
+  terlatih (Subbab 3.6).
+\item
+  \textbf{Modul presentasi} menandai elemen yang melanggar langsung pada
+  halaman dan menyusun laporan dalam format JSON dan HTML (Subbab 3.7).
+\end{enumerate}
+
+Rancangan ini menjawab dua pertanyaan penguji. Pertama, masukan agen
+bukan hanya prompt atau Skill. Masukan utamanya adalah antarmuka yang
+dievaluasi, berupa URL atau tangkapan layar, yang diproses oleh modul
+persepsi. Kedua, prompt dan Skill berada di dalam modul penalaran
+sebagai bagian dari konteks evaluasi. Konteks evaluasi ini diberikan
+secara sama kepada ketiga model dan juga kepada konfigurasi pembanding
+yang menggunakan prompt, sehingga perbedaan hasil antarkonfigurasi hanya
+berasal dari komponen yang memang diuji.
+
+Gambar 3.2, 3.3, dan 3.4 menggambarkan agen dari tiga sudut pandang yang
+berbeda. Gambar 3.2 menunjukkan struktur statis seluruh agen. Gambar 3.3
+(Subbab 3.5.5) menunjukkan alur dinamis satu evaluator ketika
+mengevaluasi satu halaman, termasuk perulangan pemanggilan Skill dan
+alat bantu. Gambar 3.4 (Subbab 3.6.2) menunjukkan cara keputusan tiga
+evaluator digabungkan untuk sepuluh heuristik pada satu antarmuka.
+
+\hypertarget{modul-persepsi}{%
+\section{Modul Persepsi}\label{modul-persepsi}}
+
+Modul persepsi bertugas mengubah antarmuka masukan menjadi representasi
+yang lengkap dan terbaca oleh model. Modul ini mengatasi dua
+keterbatasan prompting tunggal yang diuraikan pada Subbab 1.1, yaitu
+persepsi yang terbatas pada satu gambar dan tidak adanya akses ke
+struktur antarmuka.
+
+\hypertarget{penangkapan-halaman}{%
+\subsection{Penangkapan halaman}\label{penangkapan-halaman}}
+
+Untuk masukan berupa URL, halaman dibuka menggunakan peramban otomatis
+Playwright (Microsoft, 2024) dalam mode \emph{headless} dengan ukuran
+viewport desktop 1440 × 900 piksel. Penangkapan dilakukan melalui
+langkah-langkah berikut.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Membuka URL dan menunggu hingga tidak ada aktivitas jaringan selama
+  500 milidetik.
+\item
+  Menggulir halaman secara bertahap hingga ke bagian bawah agar konten
+  yang dimuat secara malas (\emph{lazy loading}) ikut ditampilkan, lalu
+  kembali ke posisi awal.
+\item
+  Mendeteksi banner cookie atau \emph{pop-up} yang menutupi konten.
+  Keberadaan elemen tersebut dicatat sebagai bukti potensial untuk H8,
+  kemudian elemen ditutup agar tidak menghalangi evaluasi bagian lain.
+\item
+  Mengambil tangkapan layar halaman penuh beserta snapshot DOM pada
+  keadaan yang sama.
+\end{enumerate}
+
+Tangkapan layar halaman penuh tidak langsung diberikan kepada model.
+Halaman yang tingginya ribuan piksel akan diperkecil oleh pemroses
+gambar model sehingga teks kecil tidak lagi terbaca. Oleh karena itu,
+halaman dipotong menjadi beberapa potongan setinggi viewport dengan
+tumpang tindih o piksel agar elemen yang terpotong pada batas potongan
+tetap utuh pada salah satu potongan. Jumlah potongan dan posisi awal
+setiap potongan dihitung dengan Persamaan 3.3 dan Persamaan 3.4.
+
+\begin{equation}
+T = \left\lceil \frac{H_{\text{page}} - o}{H_{v} - o} \right\rceil
+\tag{3.3}
+\end{equation}
+
+\textbf{Persamaan 3.3.} Jumlah potongan viewport, dengan H\_page tinggi
+halaman, H\_v tinggi viewport, dan o tinggi tumpang tindih (ditetapkan
+10\% dari H\_v).
+
+\begin{equation}
+y_{i} = i \, (H_{v} - o), \qquad i = 0, 1, \ldots, T-1
+\tag{3.4}
+\end{equation}
+
+\textbf{Persamaan 3.4.} Posisi vertikal awal potongan ke-i.
+
+Sebagai contoh, halaman setinggi 4.500 piksel dengan H\_v = 900 dan o =
+90 menghasilkan T = \(\lceil\)(4.500 -- 90) / 810\(\rceil\) =
+\(\lceil 5{,}44 \rceil\) = 6 potongan. Jumlah potongan dibatasi maksimum
+8 untuk menjaga panjang konteks; halaman yang lebih panjang dievaluasi
+pada 8 potongan pertama dan batas ini dicatat dalam laporan.
+
+\hypertarget{ekstraksi-dom}{%
+\subsection{Ekstraksi DOM}\label{ekstraksi-dom}}
+
+Bersamaan dengan penangkapan, modul persepsi menelusuri DOM dan
+mengambil seluruh elemen yang terlihat. Elemen dianggap terlihat apabila
+lebar dan tingginya lebih dari nol, tidak memiliki gaya
+\texttt{display:\ none} atau \texttt{visibility:\ hidden}, dan nilai
+opasitasnya lebih dari nol. Setiap elemen direpresentasikan dalam skema
+elemen terpadu pada Tabel 3.2.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1489}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3085}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3191}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2234}}@{}}
+\caption{Skema elemen terpadu hasil modul persepsi}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Atribut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Isi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Sumber jalur URL
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Sumber jalur tangkapan layar
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Atribut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Isi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Sumber jalur URL
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Sumber jalur tangkapan layar
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{id} & Nomor penanda elemen (1, 2, 3, \ldots) & Diberikan
+berurutan & Diberikan berurutan \\
+\texttt{type} & Jenis elemen: tombol, tautan, input, gambar, teks, ikon
+& Tag HTML dan atribut \texttt{role} & Kelas hasil deteksi \\
+\texttt{text} & Teks yang tampil pada elemen & \texttt{innerText} &
+Hasil OCR \\
+\texttt{bbox} & Kotak pembatas (x, y, lebar, tinggi) dalam koordinat
+halaman & \texttt{getBoundingClientRect()} & Kotak hasil deteksi \\
+\texttt{tile} & Nomor potongan viewport tempat elemen berada & Dihitung
+dari \texttt{bbox} & Dihitung dari \texttt{bbox} \\
+\texttt{style} & Warna teks, warna latar, ukuran dan ketebalan huruf &
+\texttt{getComputedStyle()} & Estimasi dari piksel \\
+\texttt{attrs} & \texttt{alt}, \texttt{aria-label},
+\texttt{placeholder}, \texttt{required}, \texttt{type} input & Atribut
+DOM & Tidak tersedia (null) \\
+\texttt{interactive} & Apakah elemen dapat diklik atau diisi & Tag,
+\texttt{role}, dan handler & Kelas hasil deteksi \\
+\end{longtable}
+
+\hypertarget{adaptor-tangkapan-layar-statis}{%
+\subsection{Adaptor tangkapan layar
+statis}\label{adaptor-tangkapan-layar-statis}}
+
+Dataset D1 dan D2 hanya tersedia sebagai tangkapan layar sehingga DOM
+tidak dapat diekstraksi. Untuk jalur ini, elemen dideteksi dari piksel
+menggunakan pendekatan yang mengikuti OmniParser (Lu et al., 2024),
+yaitu kombinasi pengenalan teks optik (OCR) untuk wilayah teks dan model
+deteksi elemen interaktif untuk tombol, ikon, dan kolom input. Warna
+teks dan latar diestimasi dari distribusi piksel di dalam kotak elemen.
+Atribut yang hanya dapat diperoleh dari DOM, seperti teks alternatif
+gambar, diberi nilai null dan tidak digunakan sebagai bukti. Dengan
+demikian, kedua jalur menghasilkan skema yang sama, tetapi jalur
+tangkapan layar memiliki informasi yang lebih sedikit. Perbedaan ini
+dicatat dan dibahas sebagai salah satu ancaman validitas (Subbab
+3.10.2).
+
+Adaptor ini juga memungkinkan perbandingan yang adil dengan Farias et
+al.~(2026). Pada data uji D1, agen dan baseline sama-sama hanya menerima
+tangkapan layar, sehingga peningkatan yang diamati berasal dari cara
+agen memproses tangkapan layar tersebut, bukan dari tambahan informasi
+DOM.
+
+\hypertarget{penandaan-elemen-bernomor}{%
+\subsection{Penandaan elemen bernomor}\label{penandaan-elemen-bernomor}}
+
+Setiap potongan viewport diberi kotak dan nomor kecil pada elemen
+interaktif dan elemen teks utama, mengikuti \emph{Set-of-Mark prompting}
+(Yang, J. et al., 2023). Penanda ini memungkinkan model merujuk elemen
+melalui nomornya, misalnya ``elemen \#12'', sehingga temuan dapat
+dicocokkan secara pasti dengan skema elemen dan ditampilkan kembali oleh
+modul presentasi. Agar gambar tidak terlalu padat, jumlah penanda
+dibatasi maksimum 60 per potongan dengan prioritas pada elemen
+interaktif. Model menerima dua versi gambar untuk setiap potongan, yaitu
+gambar asli dan gambar bertanda, karena penanda dapat menutupi detail
+visual yang relevan untuk heuristik estetika (H8).
+
+\hypertarget{algoritma-modul-persepsi}{%
+\subsection{Algoritma modul persepsi}\label{algoritma-modul-persepsi}}
+
+Alur lengkap modul persepsi dinyatakan dalam Algoritma 3.1.
+
+\textbf{Algoritma 3.1} Modul persepsi
+
+\begin{Verbatim}[fontsize=\footnotesize,breaklines,breakanywhere,frame=single]
+Algoritma 3.1  PERCEIVE(x)
+Masukan : x = URL halaman atau berkas tangkapan layar
+Keluaran: P = {tiles, marked_tiles, elements, meta}
+
+ 1  if x adalah URL then
+ 2      page <- BUKA_HALAMAN(x, viewport = 1440x900)
+ 3      TUNGGU_JARINGAN_DIAM(page, 500 ms)
+ 4      GULIR_BERTAHAP(page)                      // memicu lazy loading
+ 5      overlays <- DETEKSI_OVERLAY(page)          // banner cookie, pop-up
+ 6      TUTUP(overlays)
+ 7      img  <- TANGKAP_HALAMAN_PENUH(page)
+ 8      E    <- EKSTRAK_ELEMEN_DOM(page)           // Tabel 3.2, jalur URL
+ 9  else
+10      img  <- BACA_GAMBAR(x); overlays <- {}
+11      E    <- DETEKSI_ELEMEN(img)                // OCR + detektor, jalur statis
+12  end if
+13  E <- SARING_TERLIHAT(E)
+14  T <- min(8, ceil((tinggi(img) - o) / (Hv - o)))   // Persamaan 3.3
+15  for i <- 0 to T-1 do
+16      tiles[i] <- POTONG(img, y = i * (Hv - o), tinggi = Hv)   // Persamaan 3.4
+17  end for
+18  for each e in E do
+19      e.id   <- nomor berurutan
+20      e.tile <- POTONGAN_DARI(e.bbox)
+21  end for
+22  for i <- 0 to T-1 do
+23      marked_tiles[i] <- GAMBAR_PENANDA(tiles[i], E, maks = 60)
+24  end for
+25  meta <- {sumber: x, waktu, viewport, T, overlays}
+26  return {tiles, marked_tiles, E, meta}
+\end{Verbatim}
+
+\hypertarget{modul-penalaran}{%
+\section{Modul Penalaran}\label{modul-penalaran}}
+
+Modul penalaran menjalankan evaluasi heuristik menggunakan tiga MLLM
+open-weight. Setiap model bekerja sebagai evaluator independen yang
+menjalankan siklus kerja agen yang sama, dengan Agent Skill dan alat
+bantu yang sama. Bobot ketiga model tidak diubah; perilaku agen
+ditentukan oleh konteks evaluasi, alat bantu, dan alur kerja.
+
+\hypertarget{model-evaluator}{%
+\subsection{Model evaluator}\label{model-evaluator}}
+
+Karakteristik model yang digunakan dirangkum pada Tabel 3.3. Ketiga
+model open-weight dipilih berdasarkan tiga kriteria: (1) menerima
+masukan gambar dan teks; (2) berukuran setara, yaitu 4--6 miliar
+parameter, agar tidak ada satu model yang mendominasi konsensus hanya
+karena ukurannya; dan (3) berasal dari keluarga dan pengembang yang
+berbeda agar kesalahannya lebih beragam (Subbab 2.6.1). Model yang
+backbone bahasanya berasal dari keluarga yang sama dengan Qwen3-VL tidak
+dipilih karena kesalahannya cenderung berkorelasi.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.195}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.16}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.14}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.16}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.185}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.16}}@{}}
+\caption{Karakteristik model evaluator}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pengembang
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Parameter
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Lisensi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Peran
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cara akses
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pengembang
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Parameter
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Lisensi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Peran
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cara akses
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Qwen3-VL-4B-Instruct (Bai et al., 2025) & Alibaba & 4B & Apache 2.0 &
+Evaluator open-weight & Lokal, Kaggle 2× T4 \\
+Gemma 3 4B-IT (Gemma Team, 2025) & Google DeepMind & 4B & Gemma Terms of
+Use & Evaluator open-weight & Lokal, Kaggle 2× T4 \\
+Phi-4-multimodal-instruct (Abouelenin et al., 2025) & Microsoft & 5,6B &
+MIT & Evaluator open-weight & Lokal, Kaggle 2× T4 \\
+GPT-5.4 (OpenAI, 2026) & OpenAI & Tidak dipublikasikan & Proprietary &
+Pembanding LLM proprietary tunggal & API \\
+\end{longtable}
+
+Untuk menjaga reproduksibilitas, seluruh model dijalankan dengan dekode
+deterministik (temperatur 0), batas panjang keluaran yang sama, dan
+versi model yang dicatat beserta tanggal pengujian. Model open-weight
+dijalankan dalam presisi 16-bit (FP16). Apabila memori GPU tidak
+mencukupi, model dikuantisasi ke 8-bit dan perlakuan ini dicatat serta
+diterapkan secara konsisten. Secara konseptual, keluaran model ke-m
+untuk satu antarmuka dinyatakan pada Persamaan 3.5.
+
+\begin{equation}
+\hat{\mathbf{y}}_{m} = f_{\theta_{m}}\big(\mathcal{P}(x),\, c\big), \qquad \hat{\mathbf{y}}_{m} \in \{0,1\}^{10}
+\tag{3.5}
+\end{equation}
+
+\textbf{Persamaan 3.5.} Fungsi inferensi evaluator ke-m, dengan
+\(\theta_m\) parameter beku model, \(\mathcal{P}\)(x) keluaran modul
+persepsi, dan c konteks evaluasi.
+
+\hypertarget{struktur-agent-skill}{%
+\subsection{Struktur Agent Skill}\label{struktur-agent-skill}}
+
+Agent Skill disusun dari dua sumber. Sumber pertama adalah dekomposisi
+prompt Farias et al.~(2026) menjadi komponen pengetahuan, batasan bukti,
+prosedur, dan kontrak keluaran, sebagaimana telah dirancang pada
+proposal sebelumnya (Lampiran D). Sumber kedua adalah basis pengetahuan
+heuristik D4 (Subbab 3.2.4). Berbeda dengan rancangan sebelumnya yang
+memuat satu skill utuh ke dalam prompt, skill pada penelitian ini
+dipecah menjadi satu modul per heuristik agar dapat dimuat sesuai
+kebutuhan oleh agen. Struktur direktorinya adalah sebagai berikut.
+
+\begin{Verbatim}[fontsize=\footnotesize,breaklines,breakanywhere,frame=single]
+heuristic-evaluation/
+├── SKILL.md                  # tujuan, aturan bukti, daftar modul H1-H10, kontrak keluaran
+├── heuristics/
+│   ├── H1-visibility.md      # definisi, daftar periksa, contoh, alat yang relevan
+│   ├── H2-real-world.md
+│   ├── ...
+│   └── H10-help.md
+├── tools/
+│   ├── contrast.py           # rasio kontras WCAG (Persamaan 3.6-3.7)
+│   ├── style_consistency.py  # pengelompokan gaya komponen sejenis
+│   ├── form_labels.py        # label, placeholder, penanda wajib isi
+│   ├── navigation.py         # tautan kembali, beranda, breadcrumb, batal
+│   ├── density.py            # jumlah elemen dan kepadatan teks per viewport
+│   └── zoom.py               # memperbesar potongan gambar suatu elemen
+└── references/
+    └── output-schema.json    # skema JSON keluaran (Lampiran B)
+\end{Verbatim}
+
+Berkas SKILL.md selalu dimuat ke konteks dan berisi aturan bukti yang
+berlaku untuk seluruh heuristik, yaitu hanya informasi yang terlihat
+pada antarmuka statis yang boleh digunakan dan perilaku setelah
+interaksi tidak boleh diasumsikan. Aturan ini dipertahankan dari prompt
+Farias et al.~(2026). Berkas per heuristik dimuat hanya ketika agen
+sedang mengevaluasi heuristik tersebut, sesuai prinsip progressive
+disclosure (Anthropic, 2025). Isi setiap berkas heuristik meliputi
+definisi, daftar periksa hal yang dapat diamati, dua hingga tiga contoh
+pelanggaran dan bukan pelanggaran dari lipatan latih D2, serta daftar
+alat bantu yang relevan. Contoh isi berkas H4 disajikan pada Lampiran C.
+
+\hypertarget{alat-bantu-pemeriksaan}{%
+\subsection{Alat bantu pemeriksaan}\label{alat-bantu-pemeriksaan}}
+
+Alat bantu adalah fungsi deterministik yang menghasilkan fakta terukur
+dari skema elemen. Alat bantu tidak memutuskan ada atau tidaknya
+pelanggaran. Keputusan tetap diambil oleh model, sedangkan hasil alat
+bantu menjadi bukti yang dapat dirujuk dalam justifikasi. Pemisahan ini
+dilakukan karena sebagian besar heuristik membutuhkan penilaian
+kontekstual yang tidak dapat direduksi menjadi aturan tunggal. Daftar
+alat bantu dan heuristik terkait disajikan pada Tabel 3.4.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4}}@{}}
+\caption{Alat bantu pemeriksaan dan heuristik terkait}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Alat bantu
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Heuristik terkait
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Masukan
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Keluaran
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Alat bantu
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Heuristik terkait
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Masukan
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Keluaran
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{contrast} & H4, H8 & Warna teks, warna latar, ukuran huruf &
+Rasio kontras dan status lulus terhadap ambang WCAG \\
+\texttt{style\_consistency} & H4 & Gaya elemen sejenis (tombol, tautan,
+judul) & Kelompok gaya dan elemen yang menyimpang \\
+\texttt{form\_labels} & H5, H6 & Elemen input beserta teks di sekitarnya
+& Input tanpa label terlihat, input yang hanya mengandalkan placeholder,
+penanda wajib isi \\
+\texttt{navigation} & H1, H3 & Tautan dan tombol pada halaman &
+Keberadaan navigasi kembali, beranda, breadcrumb, batal, serta penanda
+halaman aktif \\
+\texttt{help\_links} & H10 & Teks tautan dan ikon & Keberadaan tautan
+bantuan, FAQ, atau kontak \\
+\texttt{shortcuts} & H7 & Elemen input dan kontrol & Keberadaan
+pencarian, filter, pengurutan, dan pintasan \\
+\texttt{density} & H8 & Elemen per potongan viewport & Jumlah elemen,
+rasio area teks, jumlah variasi warna dan huruf \\
+\texttt{icon\_labels} & H2, H6 & Elemen ikon & Ikon tanpa teks
+pendamping \\
+\texttt{zoom} & Semua & Nomor elemen & Potongan gambar elemen dengan
+resolusi lebih tinggi \\
+\end{longtable}
+
+Alat bantu \texttt{contrast} menghitung rasio kontras menurut WCAG 2.2
+(W3C, 2023). Luminans relatif suatu warna dihitung dengan Persamaan 3.6,
+lalu rasio kontras antara warna teks dan warna latar dihitung dengan
+Persamaan 3.7.
+
+\begin{equation}
+L = 0{,}2126\, R_{\ell} + 0{,}7152\, G_{\ell} + 0{,}0722\, B_{\ell}, \qquad C_{\ell} = \begin{cases} \dfrac{C_{s}}{12{,}92}, & C_{s} \le 0{,}04045 \\[6pt] \left(\dfrac{C_{s} + 0{,}055}{1{,}055}\right)^{2{,}4}, & C_{s} > 0{,}04045 \end{cases}
+\tag{3.6}
+\end{equation}
+
+\textbf{Persamaan 3.6.} Luminans relatif, dengan C\_s nilai kanal warna
+sRGB (R, G, atau B) yang dinormalisasi ke rentang 0--1 dan \(C_\ell\)
+nilai kanal setelah linearisasi.
+
+\begin{equation}
+CR = \frac{L_{1} + 0{,}05}{L_{2} + 0{,}05}, \qquad L_{1} \ge L_{2}
+\tag{3.7}
+\end{equation}
+
+\textbf{Persamaan 3.7.} Rasio kontras, dengan L\_1 luminans warna yang
+lebih terang dan L\_2 luminans warna yang lebih gelap.
+
+Teks berukuran normal dinyatakan lulus apabila CR \(\geq\) 4,5,
+sedangkan teks besar (minimal 24 piksel, atau 18,66 piksel dengan huruf
+tebal) lulus apabila CR \(\geq\) 3 (W3C, 2023). Sebagai contoh, teks
+abu-abu \#999999 di atas latar putih menghasilkan L\_1 = 1, L\_2
+\(\approx\) 0,318, dan CR \(\approx\) (1 + 0,05) / (0,318 + 0,05)
+\(\approx\) 2,85, sehingga tidak lulus untuk teks normal.
+
+\hypertarget{konteks-evaluasi-dan-strategi-prompting}{%
+\subsection{Konteks evaluasi dan strategi
+prompting}\label{konteks-evaluasi-dan-strategi-prompting}}
+
+Catatan penguji menanyakan apakah konteks evaluasi hanya diberikan
+kepada konfigurasi yang menggunakan Skill. Pada penelitian ini, seluruh
+konfigurasi menerima komponen konteks evaluasi yang setara, yaitu
+instruksi tugas, definisi sepuluh heuristik, aturan bukti, dan skema
+keluaran. Perbedaannya terletak pada cara penyampaian. Konfigurasi
+baseline menerima komponen tersebut dalam satu prompt utuh sebagaimana
+Farias et al.~(2026), sedangkan agen menerimanya melalui Skill yang
+dimuat bertahap. Strategi ZS, FS, dan CoT diterapkan sebagai komponen
+tambahan pada kedua jenis konfigurasi. Susunan konteks dinyatakan pada
+Persamaan 3.8 dan dirinci pada Tabel 3.5.
+
+\begin{equation}
+c = c_{\text{tugas}} \oplus c_{\text{heuristik}} \oplus c_{\text{bukti}} \oplus c_{\text{skema}} \oplus c_{\text{strategi}}
+\tag{3.8}
+\end{equation}
+
+\textbf{Persamaan 3.8.} Susunan konteks evaluasi, dengan \(\oplus\)
+operasi penggabungan teks dan c\_strategi komponen khusus strategi
+prompting.
+
+\begin{longtable}[]{@{}llll@{}}
+\caption{Komponen konteks evaluasi pada setiap strategi
+prompting}\tabularnewline
+\toprule\noalign{}
+Komponen & ZS & FS & CoT \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Komponen & ZS & FS & CoT \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Instruksi tugas & Ya & Ya & Ya \\
+Definisi heuristik H1--H10 & Ya & Ya & Ya \\
+Aturan bukti (hanya yang terlihat) & Ya & Ya & Ya \\
+Skema keluaran JSON & Ya & Ya & Ya \\
+Contoh evaluasi teranotasi & Tidak & Ya, dari D2 & Tidak \\
+Instruksi penalaran bertahap & Tidak & Tidak & Ya \\
+\end{longtable}
+
+Contoh few-shot untuk baseline mengikuti contoh asli Farias et
+al.~(2026) agar replikasi tetap setia. Contoh few-shot untuk agen
+diambil dari D2 dan tidak pernah berasal dari D1. Pada strategi CoT,
+langkah penalaran mengikuti prompt asli Farias et al.~(2026), yaitu
+mengidentifikasi elemen yang terlihat, menghubungkan setiap elemen
+dengan heuristik, lalu merumuskan justifikasi. Dalam satu eksperimen
+konsensus, ketiga model selalu menggunakan strategi yang sama sehingga
+pengaruh strategi tidak tercampur dengan perbedaan antarmodel.
+
+\hypertarget{siklus-kerja-agen}{%
+\subsection{Siklus kerja agen}\label{siklus-kerja-agen}}
+
+Modul penalaran dirancang sebagai \emph{agentic workflow} (Anthropic,
+2024). Tahapan alurnya ditetapkan, tetapi keputusan pada setiap tahap
+diambil oleh model, misalnya area mana yang diperiksa, alat bantu mana
+yang dipanggil, dan apakah suatu temuan valid. Bentuk ini dipilih karena
+model berukuran 4--6 miliar parameter kurang andal dalam pemanggilan
+alat bantu yang sepenuhnya otonom, sedangkan evaluasi heuristik memiliki
+prosedur yang jelas. Alur kerja satu evaluator untuk satu halaman
+ditunjukkan pada Gambar 3.3.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{figures/gambar3-3.png}
+\caption[Siklus kerja satu evaluator]{Siklus kerja satu evaluator pada satu halaman. Berbeda dengan Gambar 3.2 yang menunjukkan struktur agen, gambar ini menunjukkan urutan langkah dan perulangan yang dijalankan setiap model secara independen.}
+\end{figure}
+
+Siklus kerja pada Gambar 3.3 terdiri atas langkah berikut.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Amati.} Model menerima potongan gambar (asli dan bertanda)
+  serta ringkasan daftar elemen dari modul persepsi.
+\item
+  \textbf{Rencanakan.} Model menentukan urutan pemeriksaan heuristik dan
+  area halaman yang paling relevan untuk setiap heuristik, misalnya
+  formulir untuk H5 dan H9. Seluruh sepuluh heuristik tetap harus
+  diputuskan; rencana hanya menentukan urutan dan fokus.
+\item
+  \textbf{Muat Skill.} Untuk heuristik h, berkas Skill H\_h dimuat ke
+  konteks.
+\item
+  \textbf{Jalankan alat bantu.} Model memilih alat bantu dari daftar
+  pada Skill H\_h, lalu harness menjalankannya dan mengembalikan
+  hasilnya sebagai observasi.
+\item
+  \textbf{Nilai.} Model memutuskan apakah terdapat pelanggaran h. Setiap
+  temuan wajib menyertakan nomor elemen, potongan, justifikasi, dan
+  tingkat keparahan 0--4.
+\item
+  \textbf{Verifikasi.} Setiap temuan diperiksa dalam dua tahap. Tahap
+  pertama adalah pemeriksaan aturan oleh harness, yaitu nomor elemen
+  harus ada di skema elemen dan justifikasi tidak boleh bergantung pada
+  perilaku setelah interaksi. Tahap kedua adalah pemeriksaan ulang oleh
+  model menggunakan potongan elemen yang diperbesar (alat bantu
+  \texttt{zoom}) dengan pertanyaan tertutup apakah pelanggaran
+  benar-benar terlihat. Temuan yang gagal pada salah satu tahap dibuang.
+\item
+  \textbf{Ulangi atau berhenti.} Langkah 3--6 diulang untuk heuristik
+  berikutnya hingga sepuluh heuristik diputuskan atau batas langkah
+  S\_max = 40 pemanggilan model tercapai. Heuristik yang belum
+  diputuskan ketika batas tercapai diberi label 0 dan kejadiannya
+  dicatat.
+\end{enumerate}
+
+Langkah verifikasi ditujukan langsung pada masalah precision rendah yang
+dilaporkan Farias et al.~(2026). Temuan yang tidak dapat ditunjukkan
+pada elemen yang terlihat tidak lolos ke modul keputusan. Algoritma
+lengkap siklus kerja ini dinyatakan dalam Algoritma 3.2.
+
+\textbf{Algoritma 3.2} Siklus kerja satu evaluator
+
+\begin{Verbatim}[fontsize=\footnotesize,breaklines,breakanywhere,frame=single]
+Algoritma 3.2  REASON(m, P, c, S_max)
+Masukan : m = model evaluator; P = keluaran PERCEIVE; c = konteks evaluasi;
+          S_max = batas pemanggilan model
+Keluaran: y_m in {0,1}^10 dan daftar temuan F_m
+
+ 1  ctx   <- SKILL.md + c.tugas + c.skema + c.strategi + RINGKAS(P)
+ 2  plan  <- m.GENERATE(ctx, "susun urutan heuristik dan area fokus")
+ 3  F_m <- {}; y_m <- [0]*10; s <- 1
+ 4  for each h in plan.order do
+ 5      if s >= S_max then CATAT("batas langkah", h); break
+ 6      ctx_h <- ctx + MUAT("heuristics/H" + h + ".md")
+ 7      tools <- m.GENERATE(ctx_h, "pilih alat bantu yang relevan"); s <- s + 1
+ 8      obs   <- {JALANKAN(t, P.elements) for t in tools}
+ 9      cand  <- PARSE_JSON(m.GENERATE(ctx_h + obs, "nilai pelanggaran h")); s <- s + 1
+10      for each f in cand do
+11          if not CEK_ATURAN(f, P) then continue          // elemen ada, tanpa asumsi interaksi
+12          crop <- ZOOM(P, f.element_id)
+13          ok   <- m.GENERATE(ctx_h + crop + f, "apakah pelanggaran ini terlihat? ya/tidak")
+14          s <- s + 1
+15          if ok = "ya" then F_m <- F_m + {f}
+16      end for
+17      y_m[h] <- 1 if ada f in F_m dengan f.heuristic = h else 0
+18  end for
+19  return y_m, F_m
+\end{Verbatim}
+
+\hypertarget{modul-keputusan}{%
+\section{Modul Keputusan}\label{modul-keputusan}}
+
+Modul keputusan mengubah keluaran ketiga evaluator menjadi satu
+keputusan akhir untuk setiap pasangan antarmuka--heuristik. Modul ini
+terdiri atas tiga tahap: normalisasi keluaran, agregasi melalui majority
+voting k-dari-n, dan agregasi melalui agregator terlatih.
+
+\hypertarget{normalisasi-keluaran}{%
+\subsection{Normalisasi keluaran}\label{normalisasi-keluaran}}
+
+Setiap evaluator menghasilkan daftar temuan dalam format JSON sesuai
+skema pada Lampiran B. Daftar ini dinormalisasi menjadi sepuluh label
+biner. Label heuristik h bernilai 1 apabila terdapat sekurang-kurangnya
+satu temuan terverifikasi untuk heuristik tersebut, sebagaimana
+dinyatakan pada Persamaan 3.9.
+
+\begin{equation}
+\hat{y}_{m,u,h} = \mathbf{1}\big[\, \exists\, f \in F_{m,u} : f.\text{heuristic} = h \,\big]
+\tag{3.9}
+\end{equation}
+
+\textbf{Persamaan 3.9.} Normalisasi temuan evaluator m pada antarmuka u
+menjadi label biner heuristik h, dengan F\_\{m,u\} himpunan temuan
+terverifikasi dan \(\mathbf{1}\){[}·{]} fungsi indikator.
+
+Keluaran yang tidak dapat diurai sebagai JSON yang valid diperbaiki
+dengan meminta model mengulang keluaran sesuai skema, maksimum dua kali.
+Apabila keluaran masih tidak valid, seluruh label model tersebut pada
+antarmuka terkait ditetapkan 0 dan kejadiannya dicatat. Kasus seperti
+ini tidak dihapus dari data uji agar jumlah unit analisis tetap 120 pada
+setiap konfigurasi, dan jumlah kejadiannya dilaporkan bersama hasil.
+
+\hypertarget{majority-voting-k-dari-n}{%
+\subsection{Majority voting k-dari-n}\label{majority-voting-k-dari-n}}
+
+Catatan penguji menanyakan cara kerja majority voting ketika terdapat
+sepuluh heuristik. Voting tidak dilakukan sekali untuk seluruh
+antarmuka, tetapi secara terpisah untuk setiap heuristik. Dengan
+demikian, satu antarmuka menghasilkan sepuluh voting independen. Pada
+setiap pasangan (u, h), jumlah suara dihitung dengan Persamaan 3.10,
+lalu keputusan konsensus ditetapkan dengan ambang k pada Persamaan 3.11.
+
+\begin{equation}
+v_{u,h} = \sum_{m \in M} \hat{y}_{m,u,h}, \qquad v_{u,h} \in \{0, 1, 2, 3\}
+\tag{3.10}
+\end{equation}
+
+\textbf{Persamaan 3.10.} Jumlah suara pelanggaran untuk antarmuka u pada
+heuristik h.
+
+\begin{equation}
+\hat{y}^{(k)}_{u,h} = \mathbf{1}\big[\, v_{u,h} \ge k \,\big], \qquad k \in \{1, 2, 3\}
+\tag{3.11}
+\end{equation}
+
+\textbf{Persamaan 3.11.} Keputusan konsensus k-dari-n, dengan k = 2
+sebagai majority voting baku untuk n = 3.
+
+Keputusan untuk satu antarmuka adalah vektor sepuluh label pada
+Persamaan 3.12. Vektor inilah yang dibandingkan dengan vektor ground
+truth pada Subbab 3.9.
+
+\begin{equation}
+\hat{\mathbf{Y}}^{(k)}_{u} = \big(\hat{y}^{(k)}_{u,1},\, \hat{y}^{(k)}_{u,2},\, \ldots,\, \hat{y}^{(k)}_{u,10}\big)
+\tag{3.12}
+\end{equation}
+
+\textbf{Persamaan 3.12.} Vektor keputusan konsensus untuk antarmuka u.
+
+Nilai k mengatur ketatnya konsensus. Nilai k = 1 berarti satu suara
+sudah cukup sehingga recall cenderung naik tetapi precision turun. Nilai
+k = 3 berarti seluruh model harus setuju sehingga precision cenderung
+naik tetapi recall turun. Nilai k = 2 adalah majority voting baku.
+Karena Farias et al.~(2026) melaporkan recall yang relatif tinggi tetapi
+precision rendah, konsensus dengan k \(\geq\) 2 diharapkan menggeser
+keseimbangan ke arah precision. Ketiga nilai k dilaporkan agar trade-off
+ini terlihat. Karena n = 3 bernilai ganjil, tidak terjadi suara seri
+pada k = 2.
+
+Gambar 3.4 mengilustrasikan voting untuk satu antarmuka. Setiap kolom
+adalah satu heuristik, dan setiap kolom diputuskan secara terpisah. Pada
+contoh ini, H1 mendapat dua suara sehingga berlabel 1 pada k = 2,
+sedangkan H5 hanya mendapat satu suara sehingga berlabel 1 pada k = 1
+tetapi 0 pada k = 2. Hanya H4 yang disetujui ketiga model sehingga hanya
+H4 yang berlabel 1 pada k = 3.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{figures/gambar3-4.png}
+\caption[Mekanisme konsensus untuk 10 heuristik pada satu antarmuka]{Mekanisme konsensus untuk sepuluh heuristik pada satu antarmuka. Berbeda dengan Gambar 3.2 (struktur agen) dan Gambar 3.3 (alur satu evaluator), gambar ini hanya menunjukkan cara keputusan tiga evaluator digabungkan. Baris berlatar adalah majority voting baku (k = 2).}
+\end{figure}
+
+Selain pada tingkat label, temuan juga digabungkan pada tingkat elemen
+untuk keperluan modul presentasi. Temuan dari model yang berbeda
+dianggap merujuk pada masalah yang sama apabila memiliki nomor elemen
+dan heuristik yang sama. Jumlah model yang menyetujui setiap temuan
+ditampilkan pada penanda, misalnya ``H5, 2/3 model''.
+
+\hypertarget{agregator-terlatih}{%
+\subsection{Agregator terlatih}\label{agregator-terlatih}}
+
+Majority voting memberi bobot yang sama kepada setiap model. Padahal,
+kemampuan model dapat berbeda antarheuristik; misalnya satu model
+mungkin lebih andal untuk H4 tetapi kurang andal untuk H8. Agregator
+terlatih mempelajari bobot tersebut dari data menggunakan prinsip
+stacking (Wolpert, 1992). Untuk setiap pasangan (u, h), dibentuk vektor
+fitur pada Persamaan 3.13.
+
+\begin{equation}
+\mathbf{z}_{u,h} = \big[\, \hat{y}_{1,u,h},\ \hat{y}_{2,u,h},\ \hat{y}_{3,u,h},\ \mathbf{e}_{h},\ \bar{s}_{u,h},\ t_{u,h} \,\big]
+\tag{3.13}
+\end{equation}
+
+\textbf{Persamaan 3.13.} Vektor fitur agregator, dengan \(\hat{y}\)
+suara ketiga model, \textbf{e}\_h vektor one-hot heuristik (10 dimensi),
+\(\bar{s}\) rata-rata tingkat keparahan temuan, dan t indikator apakah
+temuan didukung hasil alat bantu.
+
+Peluang pelanggaran diestimasi dengan regresi logistik (Hosmer et al.,
+2013) pada Persamaan 3.14, dengan parameter dipelajari melalui
+minimisasi \emph{log-loss} berregularisasi L2 pada Persamaan 3.15.
+
+\begin{equation}
+p_{u,h} = \sigma\big(\mathbf{w}^{\top}\mathbf{z}_{u,h} + b\big) = \frac{1}{1 + e^{-(\mathbf{w}^{\top}\mathbf{z}_{u,h} + b)}}
+\tag{3.14}
+\end{equation}
+
+\textbf{Persamaan 3.14.} Model regresi logistik agregator, dengan
+\textbf{w} vektor bobot dan b bias.
+
+\begin{equation}
+\mathcal{L}(\mathbf{w}, b) = -\frac{1}{N}\sum_{(u,h)} \Big[ y_{u,h}\log p_{u,h} + (1-y_{u,h})\log(1-p_{u,h}) \Big] + \frac{\lambda}{2}\lVert\mathbf{w}\rVert_{2}^{2}
+\tag{3.15}
+\end{equation}
+
+\textbf{Persamaan 3.15.} Fungsi kerugian agregator, dengan y label
+ground truth dan \(\lambda\) koefisien regularisasi.
+
+Keputusan akhir ditetapkan dengan ambang \(\tau\) pada Persamaan 3.16.
+Ambang \(\tau\) dan koefisien \(\lambda\) dipilih melalui validasi
+silang 5-lipatan pada D2 (Subbab 3.2.5) dengan kriteria F1 tertinggi.
+
+\begin{equation}
+\hat{y}^{\text{LR}}_{u,h} = \mathbf{1}\big[\, p_{u,h} \ge \tau \,\big], \qquad \tau^{*} = \arg\max_{\tau \in [0{,}1;\,0{,}9]} \; \text{F1}_{\text{val}}(\tau)
+\tag{3.16}
+\end{equation}
+
+\textbf{Persamaan 3.16.} Keputusan agregator terlatih dan pemilihan
+ambang \(\tau\) pada data validasi.
+
+Regresi logistik dipilih karena tiga alasan. Pertama, jumlah
+parameternya kecil (sekitar 15) sehingga sesuai untuk data latih
+berukuran ratusan pasangan. Kedua, model dapat dilatih tanpa GPU.
+Ketiga, bobotnya dapat ditafsirkan, sehingga dapat dianalisis model mana
+yang paling dipercaya untuk heuristik tertentu. Karena bobot ketiga MLLM
+tidak dilatih, keluaran model pada D2 tidak mengalami overfitting,
+sehingga keluaran tersebut aman digunakan sebagai fitur agregator.
+Agregator tidak pernah dilatih atau disetel menggunakan D1.
+
+\hypertarget{algoritma-modul-keputusan}{%
+\subsection{Algoritma modul keputusan}\label{algoritma-modul-keputusan}}
+
+Alur agregasi dinyatakan dalam Algoritma 3.3, sedangkan pelatihan
+agregator dinyatakan dalam Algoritma 3.4.
+
+\textbf{Algoritma 3.3} Agregasi keputusan untuk satu antarmuka
+
+\begin{Verbatim}[fontsize=\footnotesize,breaklines,breakanywhere,frame=single]
+Algoritma 3.3  DECIDE(u, {y_m, F_m untuk m in M}, mode, k, LR, tau)
+Masukan : keluaran tiga evaluator; mode in {"vote", "lr"}; k in {1,2,3};
+          LR = agregator terlatih; tau = ambang
+Keluaran: Y_u in {0,1}^10 dan daftar temuan gabungan G_u
+
+ 1  for h <- 1 to 10 do
+ 2      v <- y_1[h] + y_2[h] + y_3[h]                       // Persamaan 3.10
+ 3      if mode = "vote" then
+ 4          Y_u[h] <- 1 if v >= k else 0                     // Persamaan 3.11
+ 5      else
+ 6          z <- FITUR(y_1[h], y_2[h], y_3[h], h, F_1..F_3)  // Persamaan 3.13
+ 7          Y_u[h] <- 1 if LR.prob(z) >= tau else 0          // Persamaan 3.14, 3.16
+ 8      end if
+ 9  end for
+10  G_u <- {}
+11  for each (e, h) in pasangan elemen-heuristik dari F_1, F_2, F_3 do
+12      a <- jumlah model yang melaporkan (e, h)
+13      if Y_u[h] = 1 then G_u <- G_u + {(e, h, a, justifikasi, severity)}
+14  end for
+15  return Y_u, G_u
+\end{Verbatim}
+
+\textbf{Algoritma 3.4} Pelatihan agregator terlatih
+
+\begin{Verbatim}[fontsize=\footnotesize,breaklines,breakanywhere,frame=single]
+Algoritma 3.4  TRAIN_AGGREGATOR(D2, lambdas, taus)
+Masukan : D2 = antarmuka berlabel pengembangan; kandidat lambda dan tau
+Keluaran: LR final dan tau*
+
+ 1  jalankan agen pada setiap u in D2; simpan y_m dan F_m mentah     // model beku
+ 2  bentuk Z = {z_{u,h}} dan Y = {y_{u,h}} untuk seluruh u in D2, h in 1..10
+ 3  bagi antarmuka D2 menjadi 5 lipatan berkelompok menurut sumber
+ 4  for each lambda in lambdas do
+ 5      for j <- 1 to 5 do
+ 6          latih LR pada lipatan selain j; simpan p untuk lipatan j
+ 7      end for
+ 8      for each tau in taus do
+ 9          skor[lambda, tau] <- F1(Y, 1[p >= tau])
+10      end for
+11  end for
+12  (lambda*, tau*) <- argmax skor
+13  LR <- latih pada seluruh D2 dengan lambda*
+14  return LR, tau*                                    // diuji satu kali pada D1
+\end{Verbatim}
+
+\hypertarget{modul-presentasi}{%
+\section{Modul Presentasi}\label{modul-presentasi}}
+
+Modul presentasi mengubah keputusan agen menjadi keluaran yang dapat
+langsung digunakan oleh desainer atau pengembang. Modul ini memanfaatkan
+nomor elemen dan kotak pembatas dari modul persepsi, sehingga setiap
+temuan dapat ditampilkan tepat pada elemen yang melanggar. Modul
+presentasi menghasilkan tiga keluaran.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Halaman beranotasi.} Untuk masukan URL, agen menyisipkan
+  lapisan penanda ke halaman melalui peramban otomatis, berupa garis
+  tepi pada elemen yang melanggar dan lencana berisi kode heuristik.
+  Untuk masukan tangkapan layar, penanda yang sama digambar langsung
+  pada gambar. Warna penanda menunjukkan tingkat keparahan tertinggi
+  pada elemen tersebut (0--4), sedangkan lencana menampilkan jumlah
+  model yang menyetujui temuan, misalnya ``H5 · 2/3 model''. Hasilnya
+  disimpan sebagai gambar halaman penuh beranotasi.
+\item
+  \textbf{Laporan HTML interaktif.} Laporan memuat ringkasan sepuluh
+  heuristik beserta label akhirnya, lalu daftar temuan yang
+  dikelompokkan per heuristik. Setiap temuan memuat elemen, justifikasi,
+  saran perbaikan, tingkat keparahan, dan model yang menyetujuinya.
+  Memilih satu temuan akan menyorot elemen terkait pada gambar halaman.
+\item
+  \textbf{Laporan JSON.} Keluaran terstruktur sesuai skema pada Lampiran
+  B, yang digunakan untuk perhitungan metrik dan dapat diintegrasikan
+  dengan alat lain.
+\end{enumerate}
+
+Pada penelitian ini, agen dijalankan secara luring (\emph{offline}). URL
+atau tangkapan layar diproses pada lingkungan Kaggle, lalu ketiga
+keluaran disimpan sebagai berkas. Penandaan secara langsung ketika
+pengguna menjelajah, misalnya melalui ekstensi peramban, membutuhkan
+server inferensi yang terus aktif dan diposisikan sebagai pengembangan
+lanjutan. Modul presentasi tidak memengaruhi perhitungan metrik. Modul
+ini menunjukkan bahwa agen dapat digunakan pada antarmuka web nyata,
+sedangkan kualitas keputusan diukur secara terpisah pada data berlabel.
+
+\hypertarget{rancangan-eksperimen}{%
+\section{Rancangan Eksperimen}\label{rancangan-eksperimen}}
+
+Eksperimen dirancang sebagai studi ablasi, yaitu komponen agen
+ditambahkan satu per satu sehingga kontribusi setiap komponen dapat
+diukur dengan membandingkan dua konfigurasi yang hanya berbeda pada satu
+komponen. Seluruh konfigurasi dievaluasi pada data uji D1 yang sama (120
+pasangan antarmuka--heuristik).
+
+\hypertarget{konfigurasi-eksperimen}{%
+\subsection{Konfigurasi eksperimen}\label{konfigurasi-eksperimen}}
+
+Konfigurasi yang diuji dirangkum pada Tabel 3.6. Konfigurasi K2, K5, dan
+K6 tidak memerlukan inferensi tambahan karena dihitung dari keluaran
+mentah konfigurasi lain yang telah disimpan.
+
+\begin{landscape}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.0645}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1505}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1613}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1183}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1720}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1290}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1075}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.0968}}@{}}
+\caption{Konfigurasi eksperimen}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Kode
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Konfigurasi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Masukan
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Konteks evaluasi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Agregasi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Strategi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Jumlah run pada D1
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Kode
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Konfigurasi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Masukan
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Konteks evaluasi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Agregasi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Strategi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Jumlah run pada D1
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+K0a & Hasil Farias dilaporkan & LLM proprietary (Farias et al., 2026) &
+Tangkapan layar & Prompt Farias & Tidak ada & ZS, FS, CoT & 0
+(dikutip) \\
+K0b & LLM proprietary tunggal & GPT-5.4 & Tangkapan layar & Prompt
+Farias & Tidak ada & ZS, FS, CoT & 3 \\
+K1 & Open-weight tunggal & Qwen3-VL, Gemma 3, Phi-4-mm & Tangkapan layar
+& Prompt Farias & Tidak ada & ZS, FS, CoT & 9 \\
+K2 & Konsensus tanpa agen & Ketiga model & Tangkapan layar & Prompt
+Farias & Voting k = 1, 2, 3 & ZS, FS, CoT & 0 (dari K1) \\
+K3 & Skill tanpa agen & Ketiga model, tunggal & Tangkapan layar & Skill
+dimuat utuh & Tidak ada & ZS, FS, CoT & 9 \\
+K4 & Agen tunggal & Ketiga model, tunggal & Modul persepsi & Skill
+bertahap + alat bantu + verifikasi & Tidak ada & ZS, FS, CoT & 9 \\
+K5 & Agen konsensus voting & Ketiga model & Modul persepsi & Seperti K4
+& Voting k = 1, 2, 3 & ZS, FS, CoT & 0 (dari K4) \\
+K6 & Agen konsensus terlatih & Ketiga model & Modul persepsi & Seperti
+K4 & Regresi logistik & ZS, FS, CoT & 0 (dari K4) \\
+K7 & Agen proprietary & GPT-5.4 & Modul persepsi & Seperti K4 & Tidak
+ada & ZS, FS, CoT & 3 \\
+\end{longtable}
+\end{landscape}
+
+Konfigurasi K3 mempertahankan perbandingan prompt biasa dan Agent Skill
+dari rancangan sebelumnya. Pada K3, isi Skill dimuat utuh ke dalam
+konteks tanpa siklus agen, sehingga K3 mengukur pengaruh struktur
+konteks saja. Selain itu, setiap run K4 menyimpan temuan sebelum dan
+sesudah verifikasi. Dengan demikian, varian K4 tanpa verifikasi (K4--)
+dapat dihitung dari run yang sama tanpa inferensi tambahan.
+
+\hypertarget{perbandingan-dan-tujuan-yang-dijawab}{%
+\subsection{Perbandingan dan tujuan yang
+dijawab}\label{perbandingan-dan-tujuan-yang-dijawab}}
+
+Setiap pasangan konfigurasi pada Tabel 3.7 hanya berbeda pada satu
+komponen. Selisih kinerjanya menunjukkan kontribusi komponen tersebut.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.18}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.47}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.35}}@{}}
+\caption{Pasangan perbandingan dan komponen yang diukur}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Perbandingan
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Komponen yang berbeda
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tujuan penelitian
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Perbandingan
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Komponen yang berbeda
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tujuan penelitian
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+K0b vs K0a & Replikasi pada model proprietary yang lebih baru & Validasi
+baseline (Tujuan 2) \\
+K1 vs K0b & Model open-weight kecil vs model proprietary & Titik awal
+perbandingan (Tujuan 4) \\
+K2 vs K1 & Konsensus tanpa agen & Kontribusi konsensus (Tujuan 3) \\
+K3 vs K1 & Struktur konteks: Skill vs prompt & Kontribusi Skill (Tujuan
+3) \\
+K4-- vs K3 & Persepsi bertanda, Skill bertahap, dan alat bantu &
+Kontribusi siklus agen (Tujuan 3) \\
+K4 vs K4-- & Langkah verifikasi & Kontribusi verifikasi (Tujuan 3) \\
+K5 vs K4 & Konsensus di dalam agen & Kontribusi konsensus pada agen
+(Tujuan 3) \\
+K6 vs K5 & Agregator terlatih vs voting bobot sama & Kontribusi
+agregator (Tujuan 3) \\
+K5 / K6 vs K0b & Agen konsensus open-weight vs proprietary tunggal &
+Pertanyaan utama (Tujuan 4) \\
+K7 vs K0b & Agen pada model proprietary & Apakah manfaat agen bergantung
+pada model (Tujuan 3) \\
+K5 / K6 vs K0a & Agen konsensus vs hasil Farias & Peningkatan terhadap
+baseline (Tujuan 2) \\
+\end{longtable}
+
+\hypertarget{variabel-kontrol}{%
+\subsection{Variabel kontrol}\label{variabel-kontrol}}
+
+Untuk memastikan perbedaan hasil hanya berasal dari komponen yang diuji,
+variabel berikut dibuat sama pada seluruh konfigurasi.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Data uji D1 beserta urutan heuristik H1--H10 dan aturan konversi ke
+  label biner.
+\item
+  Definisi heuristik, aturan bukti, dan skema keluaran JSON.
+\item
+  Parameter dekode, yaitu temperatur 0 dan batas panjang keluaran yang
+  sama untuk setiap model.
+\item
+  Versi model, versi pustaka, dan presisi numerik, yang dicatat sebelum
+  eksperimen dimulai.
+\item
+  Dalam satu konfigurasi konsensus, ketiga model menggunakan strategi
+  prompting yang sama.
+\end{enumerate}
+
+\hypertarget{prosedur-pengujian}{%
+\subsection{Prosedur pengujian}\label{prosedur-pengujian}}
+
+Pengujian dilaksanakan dengan langkah berikut.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Pembekuan konfigurasi.} Seluruh prompt, isi Skill, alat bantu,
+  contoh few-shot, parameter model, nilai \(\lambda\) dan \(\tau\)
+  agregator, serta nilai S\_max ditetapkan berdasarkan D2 sebelum D1
+  dijalankan. Setelah itu tidak ada perubahan.
+\item
+  \textbf{Inferensi.} Setiap konfigurasi yang membutuhkan inferensi
+  dijalankan pada seluruh antarmuka D1. Setiap pemanggilan model
+  mencatat keluaran mentah, jumlah token masukan dan keluaran, waktu,
+  serta biaya bila menggunakan API.
+\item
+  \textbf{Normalisasi.} Keluaran dikonversi menjadi label biner
+  (Persamaan 3.9). Keluaran tidak valid ditangani sesuai Subbab 3.6.1
+  dan jumlahnya dicatat.
+\item
+  \textbf{Agregasi.} Konfigurasi K2, K5, dan K6 dihitung dari keluaran
+  mentah yang tersimpan.
+\item
+  \textbf{Perhitungan metrik dan uji statistik.} Metrik pada Subbab 3.9
+  dihitung untuk setiap konfigurasi, model, dan strategi.
+\item
+  \textbf{Analisis tambahan.} Agen konfigurasi terbaik dijalankan pada
+  D3 dua kali untuk mengukur kesepakatan antarmodel, stabilitas, dan
+  efisiensi pada halaman web nyata.
+\end{enumerate}
+
+Langkah pertama penting untuk mencegah penyesuaian berlebihan terhadap
+data uji. Karena D1 hanya terdiri atas 12 antarmuka, perubahan rancangan
+setelah melihat hasil D1 akan membuat hasil terlalu optimistis dan tidak
+dapat digeneralisasi.
+
+\hypertarget{metrik-evaluasi}{%
+\section{Metrik Evaluasi}\label{metrik-evaluasi}}
+
+Evaluasi dilakukan pada tingkat pasangan antarmuka--heuristik, mengikuti
+Farias et al.~(2026). Setiap antarmuka u memiliki vektor ground truth
+\textbf{Y}\_u dan vektor prediksi \(\hat{Y}_u\) yang masing-masing
+berisi sepuluh label biner. Dengan demikian, satu antarmuka menyumbang
+sepuluh keputusan biner, dan data uji D1 menghasilkan 120 keputusan per
+konfigurasi.
+
+\hypertarget{matriks-konfusi}{%
+\subsection{Matriks konfusi}\label{matriks-konfusi}}
+
+Setiap keputusan termasuk tepat ke dalam salah satu dari empat kategori.
+Jumlah setiap kategori dihitung dengan Persamaan 3.17.
+
+\begin{equation}
+\begin{aligned}
+TP &= \sum_{u \in U}\sum_{h=1}^{10} \mathbf{1}[\hat{y}_{u,h}=1 \wedge y_{u,h}=1], &\quad FP &= \sum_{u \in U}\sum_{h=1}^{10} \mathbf{1}[\hat{y}_{u,h}=1 \wedge y_{u,h}=0] \\
+FN &= \sum_{u \in U}\sum_{h=1}^{10} \mathbf{1}[\hat{y}_{u,h}=0 \wedge y_{u,h}=1], &\quad TN &= \sum_{u \in U}\sum_{h=1}^{10} \mathbf{1}[\hat{y}_{u,h}=0 \wedge y_{u,h}=0]
+\end{aligned}
+\tag{3.17}
+\end{equation}
+
+\textbf{Persamaan 3.17.} Komponen matriks konfusi pada tingkat pasangan
+antarmuka--heuristik, dengan TP + FP + FN + TN = \textbar U\textbar{} ×
+10.
+
+TP adalah pelanggaran yang diprediksi dan tercatat pada ground truth. FP
+adalah pelanggaran yang diprediksi tetapi tidak tercatat pada ground
+truth. FN adalah pelanggaran pada ground truth yang tidak ditemukan. TN
+adalah heuristik yang sama-sama dinilai tidak dilanggar.
+
+\hypertarget{agregasi-mikro}{%
+\subsection{Agregasi mikro}\label{agregasi-mikro}}
+
+Catatan penguji menanyakan cara menghitung precision, recall, dan F1
+untuk satu antarmuka yang memiliki sepuluh heuristik. Penelitian ini
+menggunakan dua cara agregasi. Cara pertama adalah agregasi mikro, yaitu
+TP, FP, dan FN dari seluruh antarmuka dan seluruh heuristik dijumlahkan
+terlebih dahulu (Persamaan 3.17), lalu metrik dihitung satu kali
+(Sokolova \& Lapalme, 2009). Agregasi mikro adalah cara yang digunakan
+Farias et al.~(2026), sehingga hasilnya dapat dibandingkan langsung.
+
+\begin{equation}
+P_{\mu} = \frac{TP}{TP + FP}
+\tag{3.18}
+\end{equation}
+
+\textbf{Persamaan 3.18.} Precision mikro, yaitu proporsi pelanggaran
+yang dilaporkan agen dan didukung ground truth.
+
+\begin{equation}
+R_{\mu} = \frac{TP}{TP + FN}
+\tag{3.19}
+\end{equation}
+
+\textbf{Persamaan 3.19.} Recall mikro, yaitu proporsi pelanggaran pada
+ground truth yang berhasil ditemukan agen.
+
+\begin{equation}
+F1_{\mu} = \frac{2\, P_{\mu}\, R_{\mu}}{P_{\mu} + R_{\mu}} = \frac{2\,TP}{2\,TP + FP + FN}
+\tag{3.20}
+\end{equation}
+
+\textbf{Persamaan 3.20.} F1-score mikro, yaitu rata-rata harmonik
+precision dan recall mikro.
+
+\hypertarget{agregasi-makro-per-heuristik}{%
+\subsection{Agregasi makro per
+heuristik}\label{agregasi-makro-per-heuristik}}
+
+Agregasi mikro didominasi oleh heuristik yang paling sering dilanggar.
+Untuk mengetahui apakah agen lemah pada heuristik tertentu, metrik juga
+dihitung per heuristik. Untuk heuristik h, TP\_h, FP\_h, dan FN\_h
+dihitung seperti Persamaan 3.17 tetapi hanya pada kolom h, kemudian
+metriknya dihitung dengan Persamaan 3.21.
+
+\begin{equation}
+P_{h} = \frac{TP_{h}}{TP_{h} + FP_{h}}, \qquad R_{h} = \frac{TP_{h}}{TP_{h} + FN_{h}}, \qquad F1_{h} = \frac{2\,TP_{h}}{2\,TP_{h} + FP_{h} + FN_{h}}
+\tag{3.21}
+\end{equation}
+
+\textbf{Persamaan 3.21.} Precision, recall, dan F1 untuk heuristik h.
+
+\begin{equation}
+F1_{\text{makro}} = \frac{1}{|H'|}\sum_{h \in H'} F1_{h}, \qquad H' = \{\, h : TP_{h} + FP_{h} + FN_{h} > 0 \,\}
+\tag{3.22}
+\end{equation}
+
+\textbf{Persamaan 3.22.} F1 makro, yaitu rata-rata F1 per heuristik.
+
+Heuristik yang tidak memiliki pelanggaran pada ground truth maupun
+prediksi (TP\_h + FP\_h + FN\_h = 0) dikeluarkan dari rata-rata makro
+karena F1-nya tidak terdefinisi. Jumlah heuristik yang dikeluarkan
+dilaporkan bersama hasil. Untuk mempermudah, Tabel 3.8 merangkum kapan
+setiap agregasi digunakan.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.35}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{Penggunaan agregasi mikro dan makro}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Agregasi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cara hitung
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pertanyaan yang dijawab
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Penggunaan
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Agregasi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cara hitung
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pertanyaan yang dijawab
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Penggunaan
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Mikro & Jumlahkan TP, FP, FN seluruh pasangan, lalu hitung metrik &
+Seberapa baik agen secara keseluruhan? & Metrik utama, sebanding dengan
+Farias et al.~(2026) \\
+Makro & Hitung F1 per heuristik, lalu rata-ratakan & Apakah agen sama
+baiknya pada setiap heuristik? & Metrik pendukung dan analisis per
+heuristik \\
+Per heuristik & P\_h, R\_h, F1\_h untuk H1--H10 & Heuristik mana yang
+paling diuntungkan agen atau konsensus? & Pembahasan dan analisis
+kesalahan \\
+\end{longtable}
+
+\hypertarget{cohens-kappa}{%
+\subsection{Cohen's kappa}\label{cohens-kappa}}
+
+Precision, recall, dan F1 tidak memperhitungkan kesepakatan yang dapat
+terjadi secara kebetulan dan tidak menggunakan TN. Oleh karena itu,
+kesepakatan antara agen dan ground truth juga diukur dengan Cohen's
+kappa (Cohen, 1960), sebagaimana dilakukan Farias et al.~(2026).
+Kesepakatan teramati, kesepakatan harapan, dan nilai kappa dihitung
+dengan Persamaan 3.23--3.25.
+
+\begin{equation}
+p_{o} = \frac{TP + TN}{N}
+\tag{3.23}
+\end{equation}
+
+\textbf{Persamaan 3.23.} Kesepakatan teramati, dengan N = TP + FP + FN +
+TN.
+
+\begin{equation}
+p_{e} = \hat{\pi}\,\pi + (1-\hat{\pi})(1-\pi), \qquad \hat{\pi} = \frac{TP + FP}{N}, \quad \pi = \frac{TP + FN}{N}
+\tag{3.24}
+\end{equation}
+
+\textbf{Persamaan 3.24.} Kesepakatan harapan secara kebetulan, dengan
+\(\hat{\pi}\) proporsi prediksi positif dan \(\pi\) proporsi positif
+pada ground truth.
+
+\begin{equation}
+\kappa = \frac{p_{o} - p_{e}}{1 - p_{e}}
+\tag{3.25}
+\end{equation}
+
+\textbf{Persamaan 3.25.} Cohen's kappa.
+
+Nilai \(\kappa\) = 1 menunjukkan kesepakatan sempurna, \(\kappa\) = 0
+menunjukkan kesepakatan setara kebetulan, dan \(\kappa\) \textless{} 0
+menunjukkan kesepakatan di bawah kebetulan. Interpretasi tingkat
+kesepakatan mengikuti Landis dan Koch (1977), yaitu 0,00--0,20 sangat
+lemah (\emph{slight}), 0,21--0,40 lemah (\emph{fair}), 0,41--0,60 sedang
+(\emph{moderate}), 0,61--0,80 kuat (\emph{substantial}), dan 0,81--1,00
+hampir sempurna. Dengan acuan ini, kappa Farias et al.~(2026) sebesar
+0,085--0,192 berada pada kategori sangat lemah. Persamaan 3.25 juga
+digunakan untuk mengukur kesepakatan antaranotator pada D2 (Subbab
+3.2.2).
+
+\hypertarget{kesepakatan-antarmodel}{%
+\subsection{Kesepakatan antarmodel}\label{kesepakatan-antarmodel}}
+
+Kesepakatan ketiga model diukur dengan Fleiss' kappa (Fleiss, 1971),
+karena melibatkan lebih dari dua penilai. Untuk setiap pasangan i
+(antarmuka--heuristik), n\_\{ij\} adalah jumlah model yang memberikan
+kategori j \(\in\) \{0, 1\}, dengan n = 3 model.
+
+\begin{equation}
+P_{i} = \frac{1}{n(n-1)}\sum_{j} n_{ij}(n_{ij}-1), \quad \bar{P} = \frac{1}{N}\sum_{i} P_{i}, \quad p_{j} = \frac{1}{Nn}\sum_{i} n_{ij}, \quad \bar{P}_{e} = \sum_{j} p_{j}^{2}, \quad \kappa_{F} = \frac{\bar{P} - \bar{P}_{e}}{1 - \bar{P}_{e}}
+\tag{3.26}
+\end{equation}
+
+\textbf{Persamaan 3.26.} Fleiss' kappa untuk kesepakatan antara n model
+pada N pasangan.
+
+Fleiss' kappa digunakan sebagai alat diagnosis, bukan ukuran kebenaran.
+Nilai yang sangat tinggi menunjukkan bahwa kesalahan ketiga model
+berkorelasi sehingga konsensus tidak banyak membantu. Sebaliknya, nilai
+sedang menunjukkan adanya keragaman keputusan yang dapat dimanfaatkan
+konsensus (Subbab 2.6.1). Selain Fleiss' kappa, dihitung pula korelasi
+kesalahan berpasangan antarmodel, yaitu proporsi pasangan yang salah
+diklasifikasikan oleh dua model sekaligus (Kuncheva \& Whitaker, 2003).
+
+\hypertarget{uji-statistik}{%
+\subsection{Uji statistik}\label{uji-statistik}}
+
+Data uji D1 hanya terdiri atas 12 antarmuka sehingga selisih kecil dapat
+terjadi secara kebetulan. Oleh karena itu, setiap perbandingan pada
+Tabel 3.7 diuji secara statistik dengan dua cara.
+
+Pertama, uji McNemar (McNemar, 1947) digunakan untuk membandingkan dua
+konfigurasi yang dievaluasi pada 120 pasangan yang sama. Misalkan b
+adalah jumlah pasangan yang benar pada konfigurasi A tetapi salah pada
+konfigurasi B, dan c adalah kebalikannya. Statistik uji dihitung dengan
+Persamaan 3.27. Apabila b + c \textless{} 25, digunakan uji binomial
+eksak.
+
+\begin{equation}
+\chi^{2} = \frac{\big(|b - c| - 1\big)^{2}}{b + c}
+\tag{3.27}
+\end{equation}
+
+\textbf{Persamaan 3.27.} Statistik uji McNemar dengan koreksi
+kontinuitas, berdistribusi \(\chi^2\) dengan satu derajat kebebasan.
+
+Kedua, selang kepercayaan 95\% untuk selisih F1 mikro dan selisih kappa
+dihitung dengan \emph{bootstrap} berkelompok (Efron \& Tibshirani,
+1993). Pengambilan sampel ulang dilakukan pada tingkat antarmuka, bukan
+pada tingkat pasangan, karena sepuluh keputusan pada antarmuka yang sama
+tidak saling bebas.
+
+\begin{equation}
+\text{CI}_{95\%}(\Delta) = \big[\, Q_{0{,}025}(\Delta^{*}_{1}, \ldots, \Delta^{*}_{B}),\; Q_{0{,}975}(\Delta^{*}_{1}, \ldots, \Delta^{*}_{B}) \,\big]
+\tag{3.28}
+\end{equation}
+
+\textbf{Persamaan 3.28.} Selang kepercayaan bootstrap persentil, dengan
+\(\Delta^{*}_{b}\) selisih metrik pada sampel bootstrap ke-b, B =
+10.000, dan Q\_q kuantil ke-q.
+
+Karena terdapat beberapa perbandingan, nilai p dikoreksi dengan metode
+Holm--Bonferroni (Holm, 1979). Dengan hanya 12 antarmuka, daya uji
+statistik pada D1 terbatas. Karena itu, hasil pada D1 dilengkapi dengan
+hasil validasi silang pada D2 sebagai bukti pendukung dengan jumlah data
+yang lebih besar. Hasil D2 tidak digabungkan dengan D1 karena D2
+digunakan dalam pengembangan.
+
+\hypertarget{metrik-efisiensi}{%
+\subsection{Metrik efisiensi}\label{metrik-efisiensi}}
+
+Efisiensi diukur untuk menilai trade-off antara kualitas evaluasi dan
+sumber daya yang dibutuhkan. Agen memanggil model berkali-kali dan
+konsensus melibatkan tiga model, sehingga biayanya diperkirakan lebih
+besar daripada prompting tunggal. Jumlah token satu pemanggilan model
+dihitung dengan Persamaan 3.29.
+
+\begin{equation}
+T_{\text{call}} = T_{\text{in}} + T_{\text{out}}
+\tag{3.29}
+\end{equation}
+
+\textbf{Persamaan 3.29.} Jumlah token satu pemanggilan, dengan T\_in
+token masukan (termasuk token gambar) dan T\_out token keluaran.
+
+Biaya satu pemanggilan model berbasis API dihitung dengan Persamaan
+3.30, sedangkan biaya total satu konfigurasi dengan J pemanggilan
+dihitung dengan Persamaan 3.31.
+
+\begin{equation}
+C_{\text{call}} = \frac{T_{\text{in}}}{S}\, c_{\text{in}} + \frac{T_{\text{out}}}{S}\, c_{\text{out}}
+\tag{3.30}
+\end{equation}
+
+\textbf{Persamaan 3.30.} Biaya satu pemanggilan, dengan c\_in dan c\_out
+harga per S token masukan dan keluaran (misalnya S = 1.000.000).
+
+\begin{equation}
+C_{\text{total}} = \sum_{j=1}^{J} C_{\text{call},j}
+\tag{3.31}
+\end{equation}
+
+\textbf{Persamaan 3.31.} Biaya total satu konfigurasi.
+
+Untuk model open-weight yang dijalankan secara lokal, biaya API tidak
+berlaku. Biaya dinyatakan sebagai waktu GPU, yaitu waktu dinding
+inferensi per antarmuka dikalikan jumlah GPU yang digunakan, beserta
+puncak penggunaan memori GPU. Waktu per antarmuka dihitung dengan
+Persamaan 3.32.
+
+\begin{equation}
+t_{u} = \sum_{j \in J_{u}} t_{j} + t_{\text{persepsi},u} + t_{\text{alat},u}
+\tag{3.32}
+\end{equation}
+
+\textbf{Persamaan 3.32.} Waktu evaluasi satu antarmuka, yaitu jumlah
+waktu seluruh pemanggilan model J\_u ditambah waktu modul persepsi dan
+alat bantu.
+
+Hasil kualitas dan efisiensi disajikan bersama dalam bentuk diagram
+trade-off, dengan F1 mikro pada sumbu vertikal dan biaya atau waktu per
+antarmuka pada sumbu horizontal. Diagram ini menunjukkan konfigurasi
+mana yang memberikan peningkatan kualitas terbesar per satuan biaya.
+
+\hypertarget{lingkungan-implementasi-dan-ancaman-validitas}{%
+\section{Lingkungan Implementasi dan Ancaman
+Validitas}\label{lingkungan-implementasi-dan-ancaman-validitas}}
+
+\hypertarget{lingkungan-implementasi}{%
+\subsection{Lingkungan implementasi}\label{lingkungan-implementasi}}
+
+Penelitian dirancang agar dapat dilaksanakan dengan sumber daya
+terbatas. Lingkungan yang digunakan dirangkum pada Tabel 3.9.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.25}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4177}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{Lingkungan implementasi}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Komponen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Spesifikasi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Penggunaan
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Komponen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Spesifikasi
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Penggunaan
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Komputasi inferensi & Kaggle Notebook, 2× GPU NVIDIA T4 (16 GB per GPU)
+& Inferensi ketiga model open-weight \\
+Komputasi lokal & MacBook Air M1, RAM 8 GB & Modul persepsi, alat bantu,
+pelatihan agregator, analisis \\
+Model proprietary & API GPT-5.4 & Konfigurasi K0b dan K7 \\
+Bahasa dan pustaka & Python 3.11, PyTorch, Hugging Face Transformers,
+Playwright, scikit-learn, statsmodels & Implementasi agen, eksperimen,
+dan uji statistik \\
+Deteksi elemen statis & OCR dan detektor elemen berbasis OmniParser (Lu
+et al., 2024) & Adaptor tangkapan layar statis \\
+Pencatatan & Berkas JSON Lines per pemanggilan model & Keluaran mentah,
+token, waktu, dan biaya \\
+\end{longtable}
+
+Agen memanggil model berkali-kali per antarmuka, sehingga volume
+inferensi perlu diperkirakan sejak awal. Dengan asumsi rata-rata sekitar
+25 pemanggilan per antarmuka pada K4, eksperimen pada D1 membutuhkan
+sekitar 9 run × 12 antarmuka × 25 \(\approx\) 2.700 pemanggilan,
+sedangkan pengembangan dan pelatihan agregator pada D2 (50 antarmuka)
+membutuhkan sekitar 11.250 pemanggilan. Angka ini merupakan perkiraan
+awal yang akan diperbarui setelah uji coba. Apabila kuota GPU tidak
+mencukupi, langkah mitigasinya adalah: (1) menggunakan pemrosesan
+\emph{batch}; (2) menguantisasi model ke 8-bit; dan (3) menjalankan agen
+pada D2 hanya dengan strategi prompting terbaik hasil uji coba. Setiap
+langkah mitigasi yang diambil dilaporkan.
+
+Seluruh kode, isi Skill, konfigurasi eksperimen, dan keluaran mentah
+disimpan dalam repositori dengan versi yang tercatat. Dataset D2 dan
+protokol pelabelannya direncanakan untuk dipublikasikan dengan
+memperhatikan lisensi sumber gambar.
+
+\hypertarget{ancaman-validitas}{%
+\subsection{Ancaman validitas}\label{ancaman-validitas}}
+
+Ancaman validitas dan langkah mitigasinya dirangkum pada Tabel 3.10.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.15}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.45}}@{}}
+\caption{Ancaman validitas dan mitigasinya}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Jenis
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ancaman
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mitigasi
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Jenis
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ancaman
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mitigasi
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Internal & Data uji D1 hanya 12 antarmuka sehingga hasil sensitif
+terhadap kebetulan & Uji McNemar, bootstrap berkelompok, koreksi Holm,
+dan hasil validasi silang D2 sebagai bukti pendukung \\
+Internal & Penyesuaian rancangan setelah melihat hasil D1 & Seluruh
+konfigurasi dibekukan berdasarkan D2 sebelum D1 dijalankan (Subbab
+3.8.4) \\
+Internal & Label negatif D2 keliru karena studi kasus tidak menyebut
+semua masalah & Inspeksi lengkap sepuluh heuristik, anotator kedua, dan
+target kappa \(\geq\) 0,60 (Subbab 3.2.2) \\
+Internal & Nondeterminisme GPU membuat keluaran sedikit berbeda antarrun
+& Temperatur 0, versi pustaka dicatat, dan stabilitas diukur pada D3 \\
+Konstruk & Label biner per heuristik tidak menangkap lokasi dan jumlah
+masalah & Lokasi elemen dicatat dan dianalisis secara kualitatif;
+batasan ini dinyatakan pada Subbab 1.3 \\
+Konstruk & Jalur tangkapan layar statis memiliki informasi lebih sedikit
+daripada jalur URL & Perbandingan utama pada D1 menggunakan jalur yang
+sama untuk semua konfigurasi; jalur URL dianalisis terpisah pada D3 \\
+Konstruk & Kesepakatan antarmodel disalahartikan sebagai kebenaran &
+Klaim akurasi hanya berdasarkan data berlabel; D3 hanya untuk
+kesepakatan, stabilitas, dan efisiensi \\
+Eksternal & Antarmuka D1 dihasilkan kecerdasan buatan dan berasal dari
+satu domain (e-commerce) & D2 dan D3 mencakup antarmuka nyata dari
+domain lain; generalisasi dibatasi pada temuan yang konsisten di seluruh
+data \\
+Eksternal & Versi GPT-5.4 dapat berubah dan tidak dapat dikendalikan &
+Tanggal pengujian dan identitas model dicatat; model open-weight
+menggunakan versi bobot yang tetap \\
+Kesimpulan & Banyak perbandingan meningkatkan peluang temuan palsu &
+Perbandingan direncanakan sebelumnya (Tabel 3.7) dan nilai p dikoreksi
+dengan metode Holm \\
+\end{longtable}
+

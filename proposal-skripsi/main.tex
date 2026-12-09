@@ -1,0 +1,132 @@
+% =====================================================================
+% Proposal Skripsi S1 - Ilmu Komputer UGM
+% Dian Kartika Putri (23/512622/PA/21892)
+% Kompilasi: pdfLaTeX atau XeLaTeX (dua kali, agar daftar isi terisi)
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------- Bahasa, huruf, tata letak ----------
+\usepackage{iftex}
+\usepackage{amsmath,amssymb}
+\ifPDFTeX
+  % --- pdfLaTeX (bawaan Overleaf) ---
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp}
+  \IfFileExists{newtxtext.sty}{\usepackage{newtxtext,newtxmath}}{\usepackage{mathptmx}} % huruf Times
+  \DeclareUnicodeCharacter{2500}{-}    % karakter pohon direktori pada blok kode
+  \DeclareUnicodeCharacter{251C}{+}
+  \DeclareUnicodeCharacter{2514}{+}
+  \DeclareUnicodeCharacter{2502}{|}
+  \DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\else
+  % --- XeLaTeX / LuaLaTeX ---
+  \usepackage{fontspec}
+  \setmainfont{TeX Gyre Termes}        % padanan Times New Roman
+  \setmonofont{DejaVu Sans Mono}[Scale=0.85]
+\fi
+\usepackage{babel}
+\babelprovide[import,main]{indonesian}
+\usepackage[a4paper,left=4cm,top=4cm,right=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+
+% ---------- Matematika, tabel, gambar, kode ----------
+\usepackage{graphicx}
+\usepackage{pdflscape}
+\usepackage{float}
+\usepackage{longtable,booktabs,array,calc}
+\usepackage{fvextra}
+\usepackage[labelsep=period,font=small,justification=centering]{caption}
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\small\setstretch{1.15}\sloppy}
+\setlength{\emergencystretch}{3em}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+% ---------- Tautan ----------
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Judul bab: "BAB I" di atas nama bab ----------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\centering\bfseries\large}{BAB \Roman{chapter}}{0pt}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{24pt}
+\titleformat{\section}{\bfseries\normalsize}{\thesection}{1em}{}
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\bfseries\itshape\normalsize}{\thesubsubsection}{1em}{}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% ---------- Istilah ----------
+\addto\captionsindonesian{%
+  \renewcommand{\contentsname}{DAFTAR ISI}%
+  \renewcommand{\listtablename}{DAFTAR TABEL}%
+  \renewcommand{\listfigurename}{DAFTAR GAMBAR}%
+  \renewcommand{\figurename}{Gambar}%
+  \renewcommand{\tablename}{Tabel}%
+  \renewcommand{\appendixname}{Lampiran}}
+
+% ---------- Daftar pustaka dengan indentasi gantung ----------
+\newenvironment{daftarpustaka}
+  {\par\setlength{\parindent}{-1.25cm}\setlength{\leftskip}{1.25cm}%
+   \setlength{\parskip}{6pt}\singlespacing\raggedright}
+  {\par}
+
+% ---------- Lampiran: "LAMPIRAN A" ----------
+\pretocmd{\appendix}{%
+  \titleformat{\chapter}[display]
+    {\centering\bfseries\large}{LAMPIRAN \Alph{chapter}}{0pt}{\MakeUppercase}}{}{}
+
+\begin{document}
+
+% =====================================================================
+% HALAMAN JUDUL
+% =====================================================================
+\begin{titlepage}
+\centering\singlespacing
+{\bfseries\large PROPOSAL SKRIPSI S1\par}
+\vspace{1.5cm}
+{\bfseries\large REKAYASA AGEN EVALUASI HEURISTIK NIELSEN BERBASIS KONSENSUS REGRESI MULTI-MLLM PADA ANTARMUKA WEB\par}
+\vspace{0.8cm}
+{\itshape Engineering a Nielsen Heuristic Evaluation Agent Based on Multi-MLLM Regression Consensus for Web Interfaces\par}
+\vspace{1.5cm}
+\includegraphics[width=8cm]{figures/logo-ugm.png}\par
+\vspace{1.5cm}
+{\bfseries Dian Kartika Putri\par}
+{23/512622/PA/21892\par}
+\vfill
+{\bfseries PROGRAM STUDI ILMU KOMPUTER\par
+DEPARTEMEN ILMU KOMPUTER DAN ELEKTRONIKA\par
+FAKULTAS MATEMATIKA DAN ILMU PENGETAHUAN ALAM\par
+UNIVERSITAS GADJAH MADA\par
+YOGYAKARTA\par
+2026\par}
+\end{titlepage}
+
+% =====================================================================
+% BAGIAN AWAL
+% =====================================================================
+\pagenumbering{roman}
+\setcounter{page}{2}
+\input{frontmatter}
+
+\tableofcontents
+\clearpage
+\addcontentsline{toc}{chapter}{DAFTAR TABEL}
+\listoftables
+\clearpage
+\addcontentsline{toc}{chapter}{DAFTAR GAMBAR}
+\listoffigures
+
+% =====================================================================
+% ISI
+% =====================================================================
+\clearpage
+\pagenumbering{arabic}
+\input{mainmatter}
+
+\end{document}
