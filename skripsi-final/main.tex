@@ -109,6 +109,7 @@
 % ---------- Penomoran halaman -----------------------------------------
 % Halaman judul bab: nomor di bawah tengah. Halaman berikutnya: kanan atas.
 \usepackage{fancyhdr}
+\setlength{\headheight}{14.5pt}
 \fancypagestyle{isi}{\fancyhf{}\fancyhead[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
 \fancypagestyle{awal}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
@@ -175,7 +176,7 @@
 \newcommand{\lampiran}[2]{%
   \refstepcounter{lampiran}%
   \chapter*{LAMPIRAN #1\protect\newline \MakeUppercase{#2}}%
-  \addcontentsline{toc}{chapter}{LAMPIRAN #1\quad #2}%
+  \addcontentsline{toc}{chapter}{\texorpdfstring{LAMPIRAN #1\quad #2}{LAMPIRAN #1 #2}}%
   \addcontentsline{lol}{lampiran}{\protect\makebox[2.4cm][l]{Lampiran #1}#2}%
   \setcounter{table}{0}\setcounter{figure}{0}\setcounter{equation}{0}%
   \renewcommand{\thetable}{#1.\arabic{table}}%
