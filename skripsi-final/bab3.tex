@@ -1,0 +1,418 @@
+% =====================================================================
+\chapter{Metodologi Penelitian}\label{bab:metodologi}
+% =====================================================================
+
+Bab ini menguraikan tahapan penelitian, data yang digunakan, rancangan metode, serta rancangan pengujian dan analisis. Seluruh rancangan yang diuraikan pada bab ini telah diimplementasikan; implementasinya dijelaskan pada Bab~IV.
+
+\section{Deskripsi Umum}\label{sec:deskripsi}
+
+Penelitian ini termasuk penelitian pengembangan sekaligus analisis model. Bagian pengembangan menghasilkan sistem evaluasi heuristik berbentuk alur kerja paralel yang menjalankan tiga MLLM dan menggabungkan keputusannya. Bagian analisis mengukur kualitas keputusan sistem dan pengaruh cara pembentukan label acuan terhadap kesimpulan. Tahapan penelitian ditunjukkan pada Gambar~\ref{fig:tahapan}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{figures/g_tahapan.png}
+\caption[Tahapan penelitian]{Tahapan penelitian. Kotak berwarna biru (tahap 5--7) adalah tahap pembangunan sistem; tahap 1--4 menyiapkan masalah dan data, sedangkan tahap 8--9 mengukur dan menafsirkan hasil}\label{fig:tahapan}
+\end{figure}
+
+Setiap tahap pada Gambar~\ref{fig:tahapan} memiliki luaran yang terukur. Tahap~1 menghasilkan rumusan masalah dan posisi penelitian (Bab~I dan Bab~II). Tahap~2 menghasilkan 141 tangkapan layar beserta kartu konteksnya. Tahap~3 menghasilkan label manusia untuk 75 tangkapan layar data utama. Tahap~4 menghasilkan label data latih eksternal dan label pakar data uji pembanding dalam format yang seragam. Tahap~5 menghasilkan keluaran mentah 3 model $\times$ 2 varian $\times$ 3 strategi untuk setiap tangkapan layar. Tahap~6 mengubah keluaran tersebut menjadi fitur biner. Tahap~7 menghasilkan keputusan akhir melalui \asing{voting} dan agregator. Tahap~8 menghasilkan metrik beserta selang kepercayaannya, dan tahap~9 menghasilkan pembahasan serta simpulan (Bab~V dan Bab~VI).
+
+\section{Data}\label{sec:data}
+
+Penelitian ini menggunakan tiga kelompok data dengan fungsi yang berbeda, yaitu data utama, data latih eksternal, dan data uji pembanding. Pemisahan fungsi ini penting untuk mencegah kebocoran data, yaitu kondisi ketika data uji ikut memengaruhi perancangan sistem sehingga hasil pengujian menjadi terlalu optimistis. Contoh tangkapan layar dari ketiga kelompok data ditunjukkan pada Gambar~\ref{fig:contoh-data}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/g_contoh_data.png}
+\caption[Contoh tangkapan layar pada setiap kelompok data]{Contoh tangkapan layar: (a) data utama, beranda Agoda setelah halaman di-\textit{scroll}; (b) data latih dari platform peta SGB pada dataset Guerino et al. (2025); (c) data latih dari ContextDP (Mansur et al., 2023) berupa \textit{pop-up} voucer; (d) data uji pembanding dari Farias et al. (2026)}\label{fig:contoh-data}
+\end{figure}
+
+\subsection{Data utama}\label{sec:data-utama}
+
+Data utama terdiri atas 75 tangkapan layar antarmuka web desktop yang dikumpulkan peneliti dari situs web publik. Tangkapan layar dibagi ke dalam tiga batch berisi 25 tangkapan layar agar setiap batch dapat diselesaikan oleh satu anotator dalam satu sesi kerja. Batch~1 memuat halaman Agoda, Google Play, Shopee, dan Wikipedia. Batch~2 memuat halaman McMaster-Carr, Pacific Northwest X-Ray, TagTeam Signs, The Room, dua situs universitas di Lahore, dan User Inyerface. Batch~3 memuat halaman TreasuryDirect dan satu halaman situs Departemen Keuangan Amerika Serikat. Untuk keperluan validasi silang, tangkapan layar dikelompokkan menurut situs sehingga diperoleh 12 kelompok situs. Halaman Google Play Books digabung ke kelompok Google Play, halaman Shopee Mall ke kelompok Shopee, halaman toko The Room ke kelompok The Room, dan halaman Departemen Keuangan ke kelompok TreasuryDirect karena keduanya berasal dari lingkungan desain yang berdekatan. Ringkasan data utama disajikan pada Tabel~\ref{tab:data-utama}.
+
+\begin{table}[H]
+\centering
+\caption{Ringkasan data utama menurut batch dan cara pengambilan tangkapan layar}\label{tab:data-utama}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Batch} & \textbf{\makecell{Kelompok\\situs}} & \textbf{\makecell{\textit{Viewport} tanpa\\\textit{scroll}}} & \textbf{\makecell{\textit{Viewport} setelah\\\textit{scroll}}} & \textbf{\makecell{Halaman\\penuh}} & \textbf{Jumlah} \\
+\midrule
+1 & 4 & 15 & 6 & 4 & 25 \\
+2 & 7 & 11 & 11 & 3 & 25 \\
+3 & 1 & 4 & 20 & 1 & 25 \\
+\midrule
+Total & 12 & 30 & 37 & 8 & 75 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Setiap tangkapan layar dilengkapi kartu konteks yang berisi lima informasi, yaitu judul halaman, deskripsi halaman, tujuan pengguna, target pengguna, dan pengaturan pengambilan gambar. Pengaturan pengambilan gambar mencatat jenis perangkat, cara pengambilan (\asing{viewport} tanpa \asing{scroll}, \asing{viewport} setelah \asing{scroll}, atau halaman penuh), bahasa antarmuka, mata uang, dan status login. Kartu konteks ditulis secara faktual tanpa kata yang menilai, misalnya tidak menggunakan kata ``membingungkan'' atau ``terlalu ramai'', agar kartu tidak mengarahkan anotator maupun model pada suatu temuan. Kartu yang sama diberikan kepada anotator dan, pada salah satu varian \asing{prompt}, kepada model. Contoh kartu konteks disajikan pada Lampiran~C, dan daftar lengkap 75 tangkapan layar disajikan pada Lampiran~E.
+
+\catatanpenulis{Lengkapi cara pengambilan tangkapan layar (peramban, resolusi layar, dan rentang tanggal pengambilan) jika datanya masih tersedia.}
+
+\subsection{Protokol anotasi data utama}\label{sec:protokol}
+
+Label data utama diperoleh dari anotator manusia melalui web anotasi yang dibangun dalam penelitian ini (Subbab~\ref{sec:web}). Alur anotasi ditunjukkan pada Gambar~\ref{fig:alur-anotasi}. Anotator masuk melalui tautan yang dikirim ke email terdaftar, memberikan persetujuan partisipasi, lalu menilai tangkapan layar yang ditugaskan dalam urutan acak yang berbeda untuk setiap anotator. Urutan acak digunakan agar kelelahan anotator tidak selalu jatuh pada tangkapan layar yang sama.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/g_alur_anotasi.png}
+\caption{Alur anotasi data utama, mulai dari penyajian tangkapan layar hingga ekspor label}\label{fig:alur-anotasi}
+\end{figure}
+
+Untuk setiap tangkapan layar, anotator memberi status pada sepuluh heuristik. Status yang tersedia adalah ``ada masalah'', ``aman'', atau ``tidak bisa dinilai''. Status ``tidak bisa dinilai'' (selanjutnya disingkat TBD) digunakan apabila hal yang perlu diperiksa hanya akan tampak setelah interaksi, misalnya animasi pemuatan atau pesan kesalahan setelah formulir dikirim. Setiap status ``ada masalah'' wajib disertai minimal satu temuan yang berisi nama elemen, alasan, tingkat keparahan 1--4, dan kotak pembatas pada gambar. Penilaian dipandu oleh instrumen anotasi versi 1.0 yang memuat aturan umum serta pertanyaan panduan, daftar periksa, dan catatan kapan suatu heuristik tidak dapat dinilai untuk setiap heuristik. Aturan umum tersebut meliputi: hanya menilai yang terlihat; menilai layar apa adanya termasuk \asing{pop-up} yang sedang terbuka; tidak menganggap bahasa antarmuka dan mata uang sebagai masalah; tidak menilai selera pribadi; dan tidak menilai bagian milik peramban. Terjemahan bahasa Inggris instrumen tersebut, yaitu versi yang juga diberikan kepada model, disajikan pada Lampiran~B.
+
+Anotator direkrut secara terbuka melalui media sosial dan dibayar per tangkapan layar yang telah dikirim. Instruksi rekrutmen dan instrumen melarang penggunaan alat kecerdasan buatan selama anotasi. Setiap anotator menyatakan tingkat pengalamannya di bidang UI/UX, yaitu \asing{senior}, \asing{mid-level}, atau \asing{junior}. Setiap batch dinilai oleh dua anotator inti yang bekerja secara independen tanpa mengetahui jawaban anotator lain. Ringkasan anotator disajikan pada Tabel~\ref{tab:anotator}. Nama anotator disamarkan dengan kode huruf.
+
+\begin{table}[H]
+\centering
+\caption{Ringkasan anotator data utama}\label{tab:anotator}
+\small
+\begin{tabular}{@{}cllccc@{}}
+\toprule
+\textbf{Kode} & \textbf{Pengalaman} & \textbf{Batch} & \textbf{Screen dikirim} & \textbf{Sel ``ada masalah''} & \textbf{Peran} \\
+\midrule
+A & \asing{Senior} & 1 & 25 & 25 & Inti \\
+B & \asing{Mid-level} & 1 & 25 & 11 & Inti \\
+I & \asing{Mid-level} & 1 & 20 & 71 & Tambahan \\
+G & \asing{Senior} & 2 & 25 & 96 & Inti \\
+D & \asing{Mid-level} & 2 & 25 & 43 & Inti \\
+H & \asing{Mid-level} & 3 & 25 & 46 & Inti (sementara) \\
+E & \asing{Junior} & 3 & 25 & 4 & Inti (sementara) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pada Tabel~\ref{tab:anotator}, kolom ``Sel `ada masalah''' menunjukkan banyaknya pasangan tangkapan layar--heuristik yang diberi status ``ada masalah'' dari 250 sel per anotator (200 sel untuk anotator I). Pasangan inti batch~3 seharusnya terdiri atas anotator \asing{senior} F dan anotator H. Karena anotator F belum menyelesaikan anotasi ketika naskah ini disusun, anotator E digunakan sementara sebagai pasangan H. Anotator I hanya digunakan pada analisis kesepakatan antaranotator dan tidak ikut membentuk label acuan.
+
+\catatanpenulis{Perbarui Tabel~\ref{tab:anotator} setelah anotator F (batch~3) dan anotator pengganti batch~2 selesai, lalu jalankan ulang seluruh analisis.}
+
+\subsection{Data latih eksternal}\label{sec:data-latih}
+
+Agregator membutuhkan data latih di luar data uji. Data latih eksternal disusun dari 54 tangkapan layar empat sumber yang dirangkum pada Tabel~\ref{tab:data-latih}. Seluruh tangkapan layar disimpan ulang sebagai PNG RGB, dan area transparan (misalnya bingkai ponsel atau bayangan bingkai) diratakan menjadi putih agar tidak terbaca sebagai area hitam oleh model. Kartu konteks untuk data latih disusun dengan gaya yang sama seperti data utama.
+
+\begin{table}[H]
+\centering
+\caption{Komposisi dan status label data latih eksternal}\label{tab:data-latih}
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.2cm}cX ccc@{}}
+\toprule
+\textbf{Sumber} & \textbf{Screen} & \textbf{Asal label} & \textbf{Ada} & \textbf{Ragu} & \textbf{Tidak diketahui} \\
+\midrule
+Guerino et al. (2025) & 20 & Temuan usulan GPT-4 yang diverifikasi ahli pada platform peta SGB & 67 & 5 & 128 \\
+Gymshark & 9 & Temuan studi kasus UX yang dipetakan ke H1--H10 & 25 & 0 & 65 \\
+Unimart & 3 & Temuan studi kasus UX aplikasi \asing{mobile} & 14 & 0 & 16 \\
+ContextDP (Mansur et al., 2023) & 22 & Instans \asing{dark pattern} yang dipetakan peneliti ke H3, H5, dan H8 & 38 & 0 & 182 \\
+\midrule
+Total & 54 & & 144 & 5 & 391 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\catatanpenulis{Sumber studi kasus Gymshark dan Unimart belum memiliki rujukan lengkap. Pedoman melarang mengutip artikel internet tanpa nama penulis; lengkapi nama penulis, judul, tahun, dan alamat web, lalu tambahkan ke daftar pustaka.}
+
+Sumber-sumber tersebut hanya mencatat masalah yang ditemukan dan tidak menyatakan bahwa heuristik lain bebas masalah. Label per heuristik dibentuk dengan aturan pada Persamaan~(\ref{eq:label-eksternal}),
+\begin{equation}
+\ell^{\text{ext}}_{u,h} =
+\begin{cases}
+\text{ada masalah}, & \text{jika ada temuan positif pada heuristik } h,\\
+\text{ragu}, & \text{jika semua temuannya tidak konsisten saat diverifikasi},\\
+\text{tidak diketahui}, & \text{jika tidak ada temuan pada heuristik } h,
+\end{cases}
+\label{eq:label-eksternal}
+\end{equation}
+dengan $u$ tangkapan layar dan $h$ heuristik. Label ``tidak diketahui'' tidak sama dengan ``aman''. Data seperti ini termasuk data positif dan tak berlabel (Elkan dan Noto, 2008). Syarat koreksi biasnya, yaitu positif berlabel dipilih secara acak dari seluruh positif, tidak terpenuhi: label Guerino et al. (2025) dibatasi oleh temuan yang diusulkan GPT-4o, sedangkan label ContextDP hanya mencakup H3, H5, dan H8. Oleh karena itu, cara memakai data latih eksternal tidak ditetapkan di awal, tetapi diperlakukan sebagai hiperparameter yang dipilih melalui validasi silang (Subbab~\ref{sec:tuning}). Sel ``ragu'' selalu dikeluarkan.
+
+\subsection{Data uji pembanding}\label{sec:data-farias}
+
+Data uji pembanding berasal dari materi pendukung Farias et al. (2026). Data ini terdiri atas 12 antarmuka web \asing{e-commerce} yang dihasilkan menggunakan kecerdasan buatan dan mewakili empat toko fiktif, dengan anotasi pelanggaran heuristik dari spesialis \asing{usability} dalam bentuk label biner untuk setiap heuristik. Jumlah unit analisisnya adalah $12 \times 10 = 120$ pasangan, dengan 37 pasangan berlabel positif (prevalensi 0,308). Sebaran positifnya tidak merata: H10 ditandai pada seluruh 12 antarmuka, H3 pada 10 antarmuka, H8 pada 7 antarmuka, sedangkan H5, H6, dan H9 tidak pernah ditandai. Data ini tidak digunakan untuk melatih agregator maupun memilih hiperparameter. Farias et al. (2026) juga melaporkan keputusan LLM \asing{proprietary} mereka per antarmuka dan per strategi, sehingga metriknya dapat dihitung ulang pada unit analisis yang sama. Dua antarmuka, yaitu UI-05 dan UI-06, tersedia sebagai gambar halaman penuh dengan lebar hanya 520 dan 368 piksel sehingga teksnya sangat kecil.
+
+\subsection{Pembagian data}\label{sec:pembagian}
+
+Fungsi setiap kelompok data dirangkum pada Tabel~\ref{tab:pembagian}. Data utama berfungsi sebagai data pengembangan sekaligus data uji melalui validasi silang bersarang. Dengan cara ini, setiap prediksi pada data utama dibuat oleh agregator yang tidak pernah melihat tangkapan layar tersebut maupun tangkapan layar lain dari situs yang sama. Agregator final dilatih pada seluruh data utama dan diuji satu kali pada data uji pembanding.
+
+\begin{table}[H]
+\centering
+\caption{Pembagian data dan fungsinya}\label{tab:pembagian}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.0cm}cc X@{}}
+\toprule
+\textbf{Kelompok data} & \textbf{Screen} & \textbf{Sel} & \textbf{Fungsi} \\
+\midrule
+Data utama & 75 & 750 & Validasi silang bersarang 5 lipatan per situs untuk melatih, menyetel, dan menguji agregator; analisis kesepakatan antaranotator dan model \\
+Data latih eksternal & 54 & 535 & Tambahan data latih pada setiap lipatan, sesuai kebijakan yang dipilih validasi silang; tidak pernah dipakai untuk mengukur kinerja \\
+Data uji pembanding & 12 & 120 & Pengujian satu kali agregator final dan pembandingan langsung dengan hasil Farias et al. (2026) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Rancangan Metode}\label{sec:rancangan}
+
+\subsection{Arsitektur sistem}\label{sec:arsitektur}
+
+Arsitektur sistem ditunjukkan pada Gambar~\ref{fig:alur-sistem}. Masukan sistem adalah satu tangkapan layar beserta kartu konteksnya. Penyusun \asing{prompt} membentuk enam \asing{prompt}, yaitu dua varian dikalikan tiga strategi. Setiap \asing{prompt} dijalankan pada tiga MLLM yang bobotnya tidak diubah, sehingga satu tangkapan layar menghasilkan 18 keluaran. Pengurai mengubah setiap keluaran JSON menjadi sepuluh label biner. Keluaran 18 konfigurasi tersebut kemudian digabungkan oleh \asing{voting} mayoritas atau oleh agregator regresi logistik menjadi satu keputusan untuk setiap heuristik.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/g_alur_sistem.png}
+\caption[Arsitektur sistem evaluasi heuristik berbasis konsensus multi-MLLM]{Arsitektur sistem evaluasi heuristik berbasis konsensus multi-MLLM. Ketiga model menerima \textit{prompt} yang identik dan bekerja secara independen}\label{fig:alur-sistem}
+\end{figure}
+
+Secara formal, keluaran konfigurasi $c = (m, v, s)$ untuk tangkapan layar $u$ dinyatakan oleh Persamaan~(\ref{eq:konfigurasi}),
+\begin{equation}
+\hat{\mathbf{y}}_{c,u} = N\big(f_{m}(P_{v,s}(x_u, k_u))\big), \qquad \hat{\mathbf{y}}_{c,u} \in \{0,1\}^{10}, \label{eq:konfigurasi}
+\end{equation}
+dengan $m$ model (Qwen3-VL, Gemma~3, atau Phi-4-mm), $v$ varian (farias atau farias\_instrumen), $s$ strategi (ZS, FS, atau CoT), $x_u$ tangkapan layar, $k_u$ kartu konteks, $P_{v,s}$ penyusun \asing{prompt}, $f_m$ fungsi pembangkitan teks model $m$, dan $N$ pengurai yang menghasilkan vektor sepuluh label biner. Keputusan akhir untuk heuristik $h$ adalah $\hat{y}_{u,h} = g(\hat{y}_{c_1,u,h}, \ldots, \hat{y}_{c_{18},u,h})$, dengan $g$ fungsi penggabung berupa \asing{voting} atau agregator.
+
+\subsection{Model evaluator}\label{sec:model}
+
+Karakteristik ketiga model dirangkum pada Tabel~\ref{tab:model}. Model dipilih berdasarkan tiga kriteria, yaitu menerima masukan gambar dan teks, berukuran setara (4--5,6 miliar parameter) agar tidak ada model yang mendominasi hanya karena ukurannya, dan berasal dari pengembang yang berbeda agar kesalahannya lebih beragam (Subbab~\ref{sec:konsensus}). Ketiga model dijalankan dengan dekode deterministik (\asing{greedy decoding}) dan batas keluaran 2.048 token, mengikuti batas keluaran pada \asing{notebook} Farias et al. (2026).
+
+\begin{table}[H]
+\centering
+\caption{Karakteristik model evaluator}\label{tab:model}
+\small
+\begin{tabularx}{\textwidth}{@{}X p{2.1cm} c p{2.0cm} p{2.2cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Pengembang} & \textbf{Parameter} & \textbf{Lisensi} & \textbf{Presisi numerik} \\
+\midrule
+Qwen3-VL-4B-Instruct (Qwen Team, 2025) & Alibaba & 4B & Apache 2.0 & FP16 \\
+Gemma 3 4B-IT (Gemma Team, 2025) & Google DeepMind & 4B & Gemma Terms of Use & BF16 \\
+Phi-4-multimodal-instruct (Microsoft, 2025) & Microsoft & 5,6B & MIT & FP16 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Gemma~3 dijalankan dengan presisi BF16 karena model ini rentan menghasilkan nilai NaN pada presisi FP16, sedangkan dua model lainnya dijalankan dengan FP16. Perbedaan presisi ini dicatat sebagai variabel yang tidak sepenuhnya seragam antarmodel.
+
+\subsection{Penyusunan \textit{prompt}}\label{sec:prompt}
+
+\asing{Prompt} disusun dari \asing{prompt} Farias et al. (2026) yang diterjemahkan dari bahasa Portugis ke bahasa Inggris. Pesan sistem menetapkan peran model sebagai spesialis evaluasi \asing{usability} dan memuat batasan fundamental, yaitu hanya menilai yang terlihat pada layar statis dan tidak berspekulasi tentang perilaku setelah interaksi. Pesan pengguna disusun dari komponen yang dirangkum pada Tabel~\ref{tab:prompt}. Gambar dikirim setelah teks dalam pesan pengguna, mengikuti urutan pada \asing{notebook} Farias et al. (2026). Teks lengkap \asing{prompt} disajikan pada Lampiran~A.
+
+\begin{table}[H]
+\centering
+\caption{Komponen \textit{prompt} pada setiap varian dan strategi}\label{tab:prompt}
+\small
+\begin{tabular}{@{}lccc|ccc@{}}
+\toprule
+& \multicolumn{3}{c|}{\textbf{Varian farias}} & \multicolumn{3}{c}{\textbf{Varian farias\_instrumen}} \\
+\textbf{Komponen} & \textbf{ZS} & \textbf{FS} & \textbf{CoT} & \textbf{ZS} & \textbf{FS} & \textbf{CoT} \\
+\midrule
+Pesan sistem dan batasan fundamental & Ya & Ya & Ya & Ya & Ya & Ya \\
+Tugas dan definisi H1--H10 & Ya & Ya & Ya & Ya & Ya & Ya \\
+Kartu konteks & -- & -- & -- & Ya & Ya & Ya \\
+Instrumen anotasi H1--H10 (Lampiran~B) & -- & -- & -- & Ya & Ya & Ya \\
+Contoh evaluasi berbentuk teks & -- & Ya & -- & -- & Ya & -- \\
+Instruksi penalaran bertahap & -- & -- & Ya & -- & -- & Ya \\
+Format keluaran JSON & Ya & Ya & Ya & Ya & Ya & Ya \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Varian farias merupakan replikasi \asing{prompt} Farias et al. (2026). Varian farias\_instrumen menambahkan kartu konteks dan instrumen anotasi yang sama dengan yang dibaca anotator, sehingga informasi yang diterima model setara dengan informasi yang diterima manusia. Contoh pada strategi FS berasal dari \asing{prompt} Farias et al. (2026) dan berbentuk teks tanpa gambar, berisi dua temuan untuk halaman daftar produk, yaitu H1 pada bilah pemuatan dan H8 pada panel filter. Contoh tersebut tidak diubah agar replikasi tetap setia, meskipun berpotensi ditiru oleh model.
+
+Sebelum dikirim ke model, tangkapan layar diperkecil apabila lebarnya melebihi 1.280 piksel, mengikuti aturan pada \asing{notebook} Farias et al. (2026). Ukuran baru dihitung dengan Persamaan~(\ref{eq:resize}),
+\begin{equation}
+W' = \min(W, 1280), \qquad H' = \left\lfloor H \cdot \frac{W'}{W} \right\rfloor, \label{eq:resize}
+\end{equation}
+dengan $W$ dan $H$ lebar dan tinggi asli dalam piksel, serta $W'$ dan $H'$ lebar dan tinggi setelah diperkecil. Rasio aspek dipertahankan, dan gambar yang lebarnya kurang dari 1.280 piksel tidak diperbesar.
+
+\subsection{Normalisasi keluaran}\label{sec:normalisasi}
+
+Setiap model diminta mengembalikan larik JSON berisi temuan dengan kunci \kode{violated\_heuristic}, \kode{interface\_element}, \kode{justification}, \kode{improvement\_suggestion}, dan \kode{severity}. Model kecil tidak selalu patuh pada format tersebut, sehingga pengurai dirancang toleran: pengurai menerima larik atau objek, kunci berbahasa Inggris atau Portugis, serta teks tambahan di sekitar JSON. Kode heuristik dinormalisasi menjadi H1--H10. Label biner untuk heuristik $h$ dibentuk dengan Persamaan~(\ref{eq:normalisasi}),
+\begin{equation}
+\hat{y}_{c,u,h} = \mathbf{1}\big[\exists\, f \in F_{c,u} : f.\text{heuristik} = h\big], \label{eq:normalisasi}
+\end{equation}
+dengan $F_{c,u}$ himpunan temuan hasil penguraian keluaran konfigurasi $c$ pada tangkapan layar $u$ dan $\mathbf{1}[\cdot]$ fungsi indikator. Larik kosong dianggap keluaran yang sah dan berarti tidak ada pelanggaran. Apabila tidak satu pun blok JSON yang sah ditemukan, keluaran dicatat sebagai gagal urai. Pada perhitungan fitur, keluaran gagal urai diperlakukan sebagai ``tidak melaporkan pelanggaran'' sehingga kesepuluh labelnya bernilai 0; jumlah kejadiannya dilaporkan bersama hasil.
+
+\subsection{\textit{Voting} mayoritas}\label{sec:voting}
+
+\asing{Voting} dilakukan secara terpisah untuk setiap heuristik dan untuk setiap pasangan varian--strategi, sehingga ketiga model selalu dibandingkan pada \asing{prompt} yang sama. Jumlah suara dan keputusan \asing{voting} dinyatakan oleh Persamaan~(\ref{eq:voting}),
+\begin{equation}
+V_{u,h}^{(v,s)} = \sum_{m} \hat{y}_{(m,v,s),u,h}, \qquad \hat{y}^{\text{vote}}_{u,h} = \mathbf{1}\big[V_{u,h}^{(v,s)} \ge 2\big], \label{eq:voting}
+\end{equation}
+dengan $V_{u,h}^{(v,s)} \in \{0, 1, 2, 3\}$ jumlah model yang melaporkan pelanggaran heuristik $h$. Karena jumlah model ganjil, tidak terjadi suara seri. Enam konfigurasi \asing{voting} (dua varian $\times$ tiga strategi) dilaporkan sebagai pembanding agregator.
+
+\subsection{Agregator regresi logistik}\label{sec:agregator}
+
+\asing{Voting} memberi bobot yang sama kepada setiap model dan hanya memakai satu pasangan varian--strategi. Agregator regresi logistik memakai seluruh 18 konfigurasi sekaligus dan mempelajari bobotnya dari data. Untuk setiap pasangan $(u, h)$, dibentuk vektor fitur pada Persamaan~(\ref{eq:fitur}),
+\begin{equation}
+\mathbf{z}_{u,h} = \big[\,\hat{y}_{c,u,h},\ \log(1 + n_{c,u,h}),\ s_{c,u,h}/4\,\big]_{c=1}^{18} \oplus \mathbf{e}_h, \label{eq:fitur}
+\end{equation}
+dengan $\hat{y}_{c,u,h}$ label biner konfigurasi $c$, $n_{c,u,h}$ jumlah temuan konfigurasi $c$ pada heuristik $h$, $s_{c,u,h}$ tingkat keparahan tertinggi temuan tersebut pada skala 0--4, $\mathbf{e}_h$ vektor indikator heuristik berdimensi sepuluh, dan $\oplus$ operasi penyambungan vektor. Jumlah temuan ditransformasi logaritmik dan tingkat keparahan dibagi empat agar skalanya mendekati fitur biner. Tidak semua komponen selalu dipakai; set fitur yang digunakan dipilih melalui penyetelan (Tabel~\ref{tab:grid}).
+
+Peluang pelanggaran diestimasi dengan regresi logistik (Hosmer et al., 2013) pada Persamaan~(\ref{eq:sigmoid}),
+\begin{equation}
+p_{u,h} = \sigma\big(\mathbf{w}^{\top}\mathbf{z}_{u,h} + b\big) = \frac{1}{1 + e^{-(\mathbf{w}^{\top}\mathbf{z}_{u,h} + b)}}, \label{eq:sigmoid}
+\end{equation}
+dengan $\mathbf{w}$ vektor bobot dan $b$ bias. Parameter dipelajari dengan meminimumkan fungsi kerugian berregularisasi L2 pada Persamaan~(\ref{eq:loss}), sesuai formulasi pustaka scikit-learn (Pedregosa et al., 2011),
+\begin{equation}
+\mathcal{L}(\mathbf{w}, b) = \frac{1}{2}\lVert\mathbf{w}\rVert_2^2 - C \sum_{(u,h)} \Big[ y_{u,h}\log p_{u,h} + (1-y_{u,h})\log(1-p_{u,h}) \Big], \label{eq:loss}
+\end{equation}
+dengan $y_{u,h}$ label acuan dan $C$ parameter yang berbanding terbalik dengan kekuatan regularisasi. Nilai $C$ yang kecil berarti regularisasi yang kuat. Keputusan akhir ditetapkan dengan ambang $\tau$ pada Persamaan~(\ref{eq:ambang}),
+\begin{equation}
+\hat{y}^{\text{LR}}_{u,h} = \mathbf{1}\big[p_{u,h} \ge \tau\big]. \label{eq:ambang}
+\end{equation}
+Regresi logistik dipilih karena jumlah parameternya kecil sehingga sesuai untuk data latih berukuran ratusan pasangan, dapat dilatih tanpa GPU, dan bobotnya dapat ditafsirkan untuk melihat konfigurasi mana yang paling dipercaya.
+
+\subsection{Penyetelan hiperparameter dengan validasi silang bersarang}\label{sec:tuning}
+
+Hiperparameter agregator dan kebijakan pemakaian data latih eksternal dipilih melalui validasi silang bersarang (Varma dan Simon, 2006). Ruang pencarian dirangkum pada Tabel~\ref{tab:grid}. Kriteria pemilihan adalah Cohen's kappa karena F1-\asing{score} dapat dinaikkan hanya dengan melaporkan lebih banyak pelanggaran ketika prevalensi masalah tinggi.
+
+\begin{table}[H]
+\centering
+\caption{Ruang pencarian hiperparameter agregator}\label{tab:grid}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.6cm}X@{}}
+\toprule
+\textbf{Hiperparameter} & \textbf{Pilihan} \\
+\midrule
+Set fitur & (1) 18 fitur biner; (2) 16 fitur biner tanpa konfigurasi Phi-4-multimodal FS; (3) fitur biner, jumlah temuan, dan tingkat keparahan (54 fitur) \\
+Indikator heuristik $\mathbf{e}_h$ & Dipakai atau tidak \\
+$C$ & 0,03; 0,1; 0,3; 1; 3 \\
+Ambang $\tau$ & 0,05 sampai 0,95 dengan langkah 0,01, dipilih dari peluang \asing{out-of-fold} validasi silang dalam \\
+Data latih eksternal & Tidak dipakai; hanya sel positif; sel ``tidak diketahui'' dianggap negatif \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Prosedur validasi silang bersarang ditunjukkan pada Gambar~\ref{fig:cv} dan dinyatakan dalam Algoritma~\ref{alg:tuning}. Validasi silang luar membagi data utama menjadi lima lipatan menggunakan \asing{GroupKFold} dengan situs sebagai kelompok, sehingga tangkapan layar dari situs yang sama tidak pernah berada di data latih dan data uji sekaligus. Di dalam setiap lipatan latih, validasi silang dalam dengan pembagian yang sama dipakai untuk memilih hiperparameter. Data latih eksternal hanya ditambahkan ke bagian latih dan tidak pernah dipakai untuk mengukur kinerja, karena labelnya tidak lengkap.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{figures/g_cv_bersarang.png}
+\caption[Validasi silang bersarang untuk menyetel dan menguji agregator]{Validasi silang bersarang untuk menyetel dan menguji agregator. Garis putus-putus menunjukkan data latih eksternal yang hanya masuk ke bagian latih}\label{fig:cv}
+\end{figure}
+
+Pemilihan ambang dinyatakan oleh Persamaan~(\ref{eq:pilih-ambang}),
+\begin{equation}
+\tau^{*} = \arg\max_{\tau \in \{0{,}05;\, 0{,}06;\, \ldots;\, 0{,}95\}} \kappa\big(\mathbf{y}^{\text{dalam}},\ \mathbf{1}[\mathbf{p}^{\text{oof}} \ge \tau]\big), \label{eq:pilih-ambang}
+\end{equation}
+dengan $\mathbf{p}^{\text{oof}}$ peluang \asing{out-of-fold} pada validasi silang dalam dan $\mathbf{y}^{\text{dalam}}$ label acuan lipatan latih. Agregator final untuk data uji pembanding disetel dengan prosedur yang sama pada seluruh data utama, lalu diuji satu kali pada data Farias et al. (2026).
+
+\begin{algoritma}[H]
+\caption{Penyetelan dan pengujian agregator dengan validasi silang bersarang}\label{alg:tuning}
+\begin{Verbatim}
+TUNING_BERSARANG(Z, y, kelompok, Ext, Grid)
+Masukan : Z, y   = fitur dan label data utama
+          kelompok = situs setiap baris
+          Ext    = {tanpa, positif_saja, unknown_negatif} data eksternal
+          Grid   = set fitur x indikator heuristik x C
+Keluaran: prediksi out-of-fold untuk seluruh data utama
+
+for each (latih, uji) in GroupKFold(Z, kelompok, k = 5):        // CV luar
+    terbaik <- kosong
+    for each e in Ext, g in Grid:
+        p_oof <- nol
+        for each (l2, u2) in GroupKFold(Z[latih], kelompok, k = 5):  // CV dalam
+            model <- LATIH_LR(Z[l2] + Ext_e, y[l2] + label Ext_e, g)
+            p_oof[u2] <- model.peluang(Z[u2])
+        tau, skor <- AMBANG_TERBAIK(y[latih], p_oof)               // Pers. (3.10)
+        if skor > terbaik.skor then terbaik <- (e, g, tau, skor)
+    model <- LATIH_LR(Z[latih] + Ext_terbaik, y[latih] + label, terbaik.g)
+    prediksi[uji] <- 1[model.peluang(Z[uji]) >= terbaik.tau]
+return prediksi
+\end{Verbatim}
+\end{algoritma}
+
+\section{Rancangan Pengujian dan Analisis}\label{sec:pengujian}
+
+\subsection{Unit analisis dan matriks konfusi}\label{sec:konfusi}
+
+Evaluasi dilakukan pada tingkat pasangan tangkapan layar--heuristik, mengikuti Farias et al. (2026). Setiap keputusan termasuk ke dalam salah satu dari empat kategori yang jumlahnya dihitung dengan Persamaan~(\ref{eq:konfusi}),
+\begin{equation}
+\begin{aligned}
+TP &= \textstyle\sum_{u,h} \mathbf{1}[\hat{y}_{u,h}=1 \wedge y_{u,h}=1], & FP &= \textstyle\sum_{u,h} \mathbf{1}[\hat{y}_{u,h}=1 \wedge y_{u,h}=0],\\
+FN &= \textstyle\sum_{u,h} \mathbf{1}[\hat{y}_{u,h}=0 \wedge y_{u,h}=1], & TN &= \textstyle\sum_{u,h} \mathbf{1}[\hat{y}_{u,h}=0 \wedge y_{u,h}=0],
+\end{aligned} \label{eq:konfusi}
+\end{equation}
+dengan $\hat{y}_{u,h}$ keputusan sistem dan $y_{u,h}$ label acuan. TP adalah pelanggaran yang dilaporkan sistem dan terdapat pada label acuan, FP adalah pelanggaran yang dilaporkan tetapi tidak terdapat pada label acuan, FN adalah pelanggaran pada label acuan yang tidak ditemukan, dan TN adalah pasangan yang sama-sama dinilai tidak bermasalah.
+
+\subsection{Metrik kualitas}\label{sec:metrik}
+
+Metrik dihitung dengan agregasi mikro, yaitu TP, FP, dan FN seluruh pasangan dijumlahkan terlebih dahulu sebelum metrik dihitung (Sokolova dan Lapalme, 2009). Cara ini sama dengan cara Farias et al. (2026) sehingga hasilnya dapat dibandingkan secara langsung. \asing{Precision}, \asing{recall}, dan F1-\asing{score} dihitung dengan Persamaan~(\ref{eq:prf}),
+\begin{equation}
+P = \frac{TP}{TP + FP}, \qquad R = \frac{TP}{TP + FN}, \qquad F1 = \frac{2PR}{P + R} = \frac{2\,TP}{2\,TP + FP + FN}. \label{eq:prf}
+\end{equation}
+\asing{Precision} menjawab berapa proporsi pelanggaran yang dilaporkan sistem yang didukung label acuan, sedangkan \asing{recall} menjawab berapa proporsi pelanggaran pada label acuan yang ditemukan sistem. Kedua metrik tersebut tidak menggunakan TN dan tidak memperhitungkan kesepakatan yang terjadi secara kebetulan. Oleh karena itu, Cohen's kappa (Cohen, 1960) dihitung dengan Persamaan~(\ref{eq:kappa}),
+\begin{equation}
+p_o = \frac{TP + TN}{N}, \qquad p_e = \hat{\pi}\,\pi + (1 - \hat{\pi})(1 - \pi), \qquad \kappa = \frac{p_o - p_e}{1 - p_e}, \label{eq:kappa}
+\end{equation}
+dengan $N = TP + FP + FN + TN$, $p_o$ kesepakatan teramati, $p_e$ kesepakatan harapan secara kebetulan, $\hat{\pi} = (TP + FP)/N$ proporsi keputusan positif sistem, dan $\pi = (TP + FN)/N$ proporsi positif pada label acuan. Nilai $\kappa = 1$ menunjukkan kesepakatan sempurna, $\kappa = 0$ menunjukkan kesepakatan setara kebetulan, dan $\kappa < 0$ menunjukkan kesepakatan di bawah kebetulan. Untuk agregator, luas di bawah kurva ROC (AUC) juga dilaporkan karena AUC menilai kemampuan peluang $p_{u,h}$ memisahkan kelas tanpa bergantung pada ambang. Contoh perhitungan seluruh metrik dengan data Farias et al. (2026) disajikan pada Lampiran~H.
+
+\subsection{Aturan pembentukan label acuan}\label{sec:aturan-label}
+
+Setiap pasangan $(u, h)$ pada data utama memiliki dua status dari anotator inti, $a_1$ dan $a_2$, masing-masing bernilai ``ada'', ``aman'', atau TBD. Karena tidak ada aturan baku untuk menggabungkan kedua status tersebut, empat aturan pada Persamaan~(\ref{eq:aturan}) dibandingkan,
+\begin{equation}
+\begin{aligned}
+y^{\cup}_{u,h} &= \begin{cases} 1, & \text{ada} \in \{a_1, a_2\}\\ 0, & a_1 = a_2 = \text{aman}\\ \text{dikeluarkan}, & \text{lainnya} \end{cases} &
+y^{\cup 0}_{u,h} &= \mathbf{1}\big[\text{ada} \in \{a_1, a_2\}\big]\\[4pt]
+y^{\cap}_{u,h} &= \begin{cases} 1, & a_1 = a_2 = \text{ada}\\ 0, & \text{aman} \in \{a_1, a_2\}\\ \text{dikeluarkan}, & \text{lainnya} \end{cases} &
+y^{\text{sen}}_{u,h} &= \mathbf{1}\big[a_{\text{sen}} = \text{ada}\big]
+\end{aligned} \label{eq:aturan}
+\end{equation}
+dengan $y^{\cup}$ aturan gabungan yang mengeluarkan sel TBD, $y^{\cup 0}$ aturan gabungan yang menganggap sel TBD sebagai negatif, $y^{\cap}$ aturan irisan, dan $y^{\text{sen}}$ label dari satu anotator paling berpengalaman pada setiap batch (A, G, dan H). Aturan gabungan mengikuti praktik evaluasi heuristik yang menggabungkan temuan beberapa evaluator (Nielsen, 1992; Hartson et al., 2001). Aturan $y^{\cup 0}$ sejalan dengan label pakar Farias et al. (2026) yang juga biner untuk seluruh sel. Label final setelah adjudikasi akan ditambahkan sebagai aturan kelima.
+
+\subsection{Kesepakatan antaranotator dan model sebagai evaluator tambahan}\label{sec:evaluator-tambahan}
+
+Karena label acuan sendiri bervariasi, model juga dinilai tanpa memerlukan label acuan tunggal, yaitu dengan memperlakukannya sebagai evaluator tambahan. Kesepakatan antaranotator dihitung sebagai rerata Cohen's kappa seluruh pasangan anotator di dalam batch yang sama, sedangkan kesepakatan model dihitung sebagai rerata kappa model terhadap setiap anotator, sebagaimana dinyatakan oleh Persamaan~(\ref{eq:evaluator}),
+\begin{equation}
+\bar{\kappa}_{HH} = \frac{1}{|\mathcal{P}|}\sum_{(i,j) \in \mathcal{P}} \kappa(a_i, a_j), \qquad
+\bar{\kappa}_{c} = \frac{1}{|\mathcal{A}|}\sum_{i \in \mathcal{A}} \kappa(\hat{\mathbf{y}}_c, a_i), \qquad
+\Delta_c = \bar{\kappa}_{c} - \bar{\kappa}_{HH}, \label{eq:evaluator}
+\end{equation}
+dengan $\mathcal{P}$ himpunan pasangan anotator dalam batch yang sama, $\mathcal{A}$ himpunan anotator, $a_i$ label biner anotator $i$ (``ada'' bernilai 1, lainnya 0), dan $\hat{\mathbf{y}}_c$ keputusan konfigurasi $c$. Nilai $\Delta_c$ yang tidak berbeda nyata dari nol berarti model sepakat dengan seorang anotator kurang lebih sesering dua anotator sepakat satu sama lain.
+
+\subsection{\textit{Thoroughness} dan \textit{validity}}\label{sec:thoroughness}
+
+Mengikuti Hartson et al. (2001), himpunan masalah nyata didekati dengan gabungan temuan pasangan anotator inti ($y^{\cup 0}$). \asing{Thoroughness} dan \asing{validity} konfigurasi $c$ pada heuristik $h$ dihitung dengan Persamaan~(\ref{eq:thoroughness}),
+\begin{equation}
+T_{c,h} = \frac{\big|\{u : \hat{y}_{c,u,h} = 1 \wedge y^{\cup 0}_{u,h} = 1\}\big|}{\big|\{u : y^{\cup 0}_{u,h} = 1\}\big|}, \qquad
+V_{c,h} = \frac{\big|\{u : \hat{y}_{c,u,h} = 1 \wedge y^{\cup 0}_{u,h} = 1\}\big|}{\big|\{u : \hat{y}_{c,u,h} = 1\}\big|}, \label{eq:thoroughness}
+\end{equation}
+dengan $T_{c,h}$ \asing{thoroughness} dan $V_{c,h}$ \asing{validity}. Kedua ukuran dihitung per heuristik untuk mengetahui heuristik mana yang dapat diandalkan dari model dan mana yang menjadi titik buta. Persentase kesepakatan sederhana tidak dipakai sebagai ukuran utama karena nilainya didominasi oleh sel negatif.
+
+\subsection{Kesepakatan antarmodel}\label{sec:fleiss}
+
+Kesepakatan ketiga model pada pasangan varian--strategi yang sama diukur dengan Fleiss' kappa (Fleiss, 1971) pada Persamaan~(\ref{eq:fleiss}),
+\begin{equation}
+P_i = \frac{\sum_{j} n_{ij}(n_{ij} - 1)}{n(n-1)}, \quad \bar{P} = \frac{1}{N}\sum_{i} P_i, \quad \bar{P}_e = \sum_{j}\Big(\frac{1}{Nn}\sum_{i} n_{ij}\Big)^{2}, \quad \kappa_F = \frac{\bar{P} - \bar{P}_e}{1 - \bar{P}_e}, \label{eq:fleiss}
+\end{equation}
+dengan $n = 3$ jumlah model, $N$ jumlah pasangan tangkapan layar--heuristik, dan $n_{ij}$ jumlah model yang memberi kategori $j \in \{0, 1\}$ pada pasangan $i$. Fleiss' kappa digunakan sebagai alat diagnosis keragaman, bukan ukuran kebenaran. Nilai yang tinggi menunjukkan kesalahan ketiga model berkorelasi sehingga konsensus tidak banyak membantu (Kuncheva dan Whitaker, 2003).
+
+\subsection{Selang kepercayaan}\label{sec:bootstrap}
+
+Sepuluh keputusan pada tangkapan layar yang sama tidak saling bebas. Oleh karena itu, selang kepercayaan 95\% dihitung dengan \asing{bootstrap} persentil berkelompok (Efron dan Tibshirani, 1993), yaitu pengambilan sampel ulang dilakukan pada tingkat tangkapan layar, bukan pada tingkat pasangan. Untuk analisis model sebagai evaluator tambahan, pengambilan sampel ulang dilakukan di dalam setiap batch agar susunan pasangan anotator tetap terjaga. Selang kepercayaan dihitung dengan Persamaan~(\ref{eq:ci}),
+\begin{equation}
+\text{CI}_{95\%}(\theta) = \big[\,Q_{0{,}025}(\theta^{*}_{1}, \ldots, \theta^{*}_{B}),\ Q_{0{,}975}(\theta^{*}_{1}, \ldots, \theta^{*}_{B})\,\big], \label{eq:ci}
+\end{equation}
+dengan $\theta$ metrik yang diukur (misalnya F1, $\kappa$, atau $\Delta_c$), $\theta^{*}_{b}$ nilai metrik pada sampel \asing{bootstrap} ke-$b$, $B = 2.000$ jumlah ulangan, dan $Q_q$ kuantil ke-$q$. Selisih dua metode dianggap tidak berbeda nyata apabila selang kepercayaannya tumpang tindih secara substansial atau selang kepercayaan selisihnya memuat nol.
+
+\subsection{Skenario pengujian}\label{sec:skenario}
+
+Skenario pengujian dirangkum pada Tabel~\ref{tab:skenario}. Skenario E menguji kinerja terhadap label acuan, sedangkan skenario A menganalisis label manusia dan perilaku model.
+
+\begin{longtable}{@{}p{1.1cm}p{4.0cm}p{3.0cm}p{4.6cm}@{}}
+\caption{Skenario pengujian dan analisis}\label{tab:skenario}\\
+\toprule
+\textbf{Kode} & \textbf{Skenario} & \textbf{Data} & \textbf{Pertanyaan yang dijawab} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Kode} & \textbf{Skenario} & \textbf{Data} & \textbf{Pertanyaan yang dijawab} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+E1 & Konfigurasi tunggal dan \asing{voting} tanpa pelatihan & Data uji pembanding & Seberapa dekat model kecil dengan LLM \asing{proprietary} Farias et al. (2026)? (Tujuan 2) \\
+E2 & Agregator dilatih pada data latih eksternal, tanpa (E2a) dan dengan (E2b) penyetelan & Latih: data latih eksternal; uji: data uji pembanding & Apakah data eksternal berlabel parsial cukup untuk melatih agregator? (Tujuan 1) \\
+E3 & Agregator dengan validasi silang bersarang, untuk setiap aturan label; agregator final diuji pada data uji pembanding & Data utama (+ data latih eksternal sesuai pilihan CV); uji akhir: data uji pembanding & Apakah agregator lebih baik daripada konfigurasi tunggal dan \asing{voting}? (Tujuan 1 dan 2) \\
+A1 & Kesepakatan antaranotator & Data utama & Seberapa andal label manusia? (Tujuan 3) \\
+A2 & Model sebagai evaluator tambahan & Data utama & Apakah model sepakat dengan anotator sesering anotator sepakat satu sama lain? (Tujuan 2) \\
+A3 & \asing{Thoroughness} dan \asing{validity} per heuristik & Data utama & Heuristik mana yang menjadi kekuatan dan titik buta model? (Tujuan 3) \\
+A4 & Sensitivitas aturan label & Data utama & Seberapa besar kesimpulan berubah ketika aturan label diganti? (Tujuan 3) \\
+\end{longtable}
+
+Selain metrik kualitas, dicatat pula jumlah keluaran gagal urai, rata-rata jumlah pelanggaran per tangkapan layar, dan waktu inferensi per tangkapan layar untuk setiap konfigurasi. Kesepakatan antarmodel (Subbab~\ref{sec:fleiss}) dihitung untuk menilai keragaman yang menjadi syarat konsensus.

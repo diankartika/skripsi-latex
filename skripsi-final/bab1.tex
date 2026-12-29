@@ -1,0 +1,54 @@
+% =====================================================================
+\chapter{Pendahuluan}\label{bab:pendahuluan}
+% =====================================================================
+
+\section{Latar Belakang}\label{sec:latar}
+
+Antarmuka web menjadi titik pertama interaksi pengguna dengan banyak layanan, mulai dari belanja daring, pemesanan perjalanan, hingga layanan keuangan pemerintah. Antarmuka yang sulit dipahami membuat pengguna salah langkah, membatalkan tugas, atau beralih ke layanan lain. Karena itu, mutu \asing{usability}, yaitu sejauh mana suatu sistem dapat digunakan secara efektif, efisien, dan memuaskan oleh pengguna tertentu dalam konteks tertentu (International Organization for Standardization, 2018), perlu diperiksa sejak tahap perancangan.
+
+Salah satu metode pemeriksaan yang paling banyak dipakai adalah evaluasi heuristik. Dalam metode ini, evaluator menilai antarmuka berdasarkan sekumpulan prinsip \asing{usability} tanpa melibatkan pengguna (Nielsen dan Molich, 1990). Sepuluh heuristik Nielsen (Nielsen, 1994) menjadi acuan yang paling umum. Metode ini murah dibandingkan pengujian dengan pengguna, tetapi tetap bergantung pada evaluator ahli. Nielsen (1992) menunjukkan bahwa satu evaluator hanya menemukan sebagian masalah sehingga diperlukan tiga hingga lima evaluator yang bekerja secara independen. Hertzum dan Jacobsen (2001) menamai perbedaan hasil antarevaluator ini sebagai \asing{evaluator effect}: evaluator yang berbeda dapat menghasilkan himpunan masalah yang sangat berbeda pada antarmuka yang sama. Kedua hal tersebut membuat evaluasi heuristik membutuhkan biaya dan waktu, terutama jika dilakukan berulang kali selama pengembangan.
+
+\asing{Multimodal Large Language Model} (MLLM), yaitu model bahasa besar yang dapat memproses gambar dan teks, membuka peluang untuk mengotomatisasi sebagian pekerjaan tersebut. Hasil penelitian sejauh ini belum konsisten. Farias et al. (2026) menguji strategi \asing{zero-shot}, \asing{few-shot}, dan \asing{chain-of-thought} pada satu LLM \asing{proprietary} untuk 12 antarmuka web \asing{e-commerce} dan memperoleh \asing{recall} 0,622--0,757, tetapi \asing{precision} hanya 0,348--0,400 dan Cohen's kappa 0,085--0,192. Guerino et al. (2025) melaporkan bahwa GPT-4o hanya mengidentifikasi 21,2\% masalah yang ditemukan evaluator manusia, sedangkan Zhong et al. (2025) memperoleh cakupan 73--77\% dengan evaluasi heuristik sintetis. Perbedaan hasil tersebut menunjukkan bahwa instruksi, informasi yang diberikan kepada model, dan cara mengukur hasil turut menentukan kesimpulan.
+
+Penelitian-penelitian tersebut umumnya bergantung pada satu model \asing{proprietary} yang diakses melalui API. Model semacam ini tidak dapat diperiksa bobotnya, versinya dapat berubah tanpa pemberitahuan, dan penggunaannya mengharuskan tangkapan layar dikirim ke pihak ketiga. Model \asing{open-weight} berukuran kecil dapat dijalankan pada GPU yang tersedia secara gratis dengan versi bobot yang tetap, tetapi kemampuannya secara tunggal umumnya lebih terbatas. Dalam pembelajaran mesin, keterbatasan satu pengklasifikasi sering diatasi dengan menggabungkan beberapa pengklasifikasi yang kesalahannya tidak saling berkorelasi (Dietterich, 2000). Prinsip yang sama sejalan dengan praktik evaluasi heuristik yang menggabungkan temuan beberapa evaluator (Nielsen, 1992). Penggabungan juga dapat dipelajari dari data melalui \asing{stacked generalization}, yaitu model kedua yang mempelajari bobot setiap anggota (Wolpert, 1992).
+
+Berdasarkan uraian tersebut, penelitian ini merekayasa sistem evaluasi heuristik yang menjalankan tiga MLLM \asing{open-weight} dari keluarga berbeda secara paralel, kemudian menggabungkan keputusannya melalui \asing{voting} mayoritas dan agregator regresi logistik. Sistem ini termasuk sistem agentik dalam bentuk alur kerja (\asing{workflow}), yaitu sistem yang mengorkestrasi LLM melalui jalur kode yang telah ditentukan (Schluntz dan Zhang, 2024). Selain mengukur kinerja sistem terhadap anotasi manusia dan terhadap hasil Farias et al. (2026), penelitian ini juga mengukur seberapa jauh kesimpulan tentang kinerja model bergantung pada cara label acuan manusia dibentuk. Aspek ini penting karena acuan manusia untuk evaluasi heuristik sendiri tidak seragam.
+
+\section{Perumusan Masalah}\label{sec:rumusan}
+
+Permasalahan yang diselesaikan dalam penelitian ini dirumuskan sebagai berikut.
+\begin{enumerate}
+\item Evaluasi heuristik berbasis satu LLM \asing{proprietary} dengan \asing{prompt} tunggal menghasilkan \asing{precision} dan kesepakatan dengan pakar yang rendah, sedangkan kemampuan MLLM \asing{open-weight} berukuran kecil, baik secara tunggal maupun melalui konsensus beberapa model, belum terukur pada tugas yang sama.
+\item Mekanisme penggabungan keputusan beberapa MLLM untuk evaluasi heuristik belum tersedia dalam bentuk yang dapat dilatih, dituning tanpa kebocoran data uji, dan ditafsirkan bobotnya.
+\item Label acuan untuk evaluasi heuristik bervariasi antarevaluator, sedangkan pengaruh variasi tersebut terhadap kesimpulan kinerja model berbasis LLM belum dikuantifikasi.
+\end{enumerate}
+
+\section{Batasan Penelitian}\label{sec:batasan}
+
+Batasan penelitian ini adalah sebagai berikut.
+\begin{enumerate}
+\item Objek evaluasi adalah tangkapan layar statis antarmuka web desktop. Data latih tambahan memuat tiga tangkapan layar aplikasi \asing{mobile} yang berasal dari sumber eksternal. Interaksi dinamis, alur antarhalaman, dan akses langsung ke URL atau DOM tidak dievaluasi.
+\item Kriteria evaluasi adalah sepuluh heuristik Nielsen (Nielsen, 1994) dengan kode H1--H10.
+\item Unit analisis adalah pasangan antarmuka--heuristik berlabel biner (ada masalah atau tidak), mengikuti Farias et al. (2026). Lokasi elemen dan tingkat keparahan hanya digunakan untuk analisis kualitatif.
+\item Evaluator otomatis adalah Qwen3-VL-4B-Instruct, Gemma~3~4B-IT, dan Phi-4-multimodal-instruct tanpa pelatihan ulang. Komponen yang dilatih hanya agregator regresi logistik.
+\item \asing{Prompt} Farias et al. (2026) digunakan dalam terjemahan bahasa Inggris dari versi asli berbahasa Portugis.
+\item Data utama terdiri atas 75 tangkapan layar yang masing-masing dinilai oleh dua anotator inti. Hasil yang dilaporkan menggunakan label sementara sebelum adjudikasi, dan batch ketiga dinilai oleh pasangan anotator \asing{mid-level} dan \asing{junior}.
+\item Dataset Farias et al. (2026) hanya digunakan sebagai data uji pembanding dan tidak pernah dipakai untuk melatih atau menyetel sistem.
+\item Inferensi dijalankan di Kaggle dengan dua GPU NVIDIA T4. Komponen agen yang dirancang pada proposal, yaitu persepsi halaman melalui URL dan DOM, \asing{Agent Skill}, alat bantu pemeriksaan, verifikasi temuan, modul presentasi, serta pembanding GPT-5.4, belum diimplementasikan dan diposisikan sebagai penelitian lanjutan.
+\item Penelitian tidak mencakup pengujian dengan pengguna akhir.
+\end{enumerate}
+
+\catatanpenulis{Butir 6 dan 8 menjelaskan kondisi saat naskah ini disusun. Sesuaikan butir 6 setelah adjudikasi dan anotator F selesai. Judul masih memakai istilah ``agen''; istilah ini dipertahankan dengan definisi sistem agentik berbentuk alur kerja (Subbab~\ref{sec:agentik}). Diskusikan dengan pembimbing apakah judul perlu disesuaikan dengan cakupan yang diimplementasikan.}
+
+\section{Tujuan Penelitian}\label{sec:tujuan}
+
+Tujuan penelitian ini adalah sebagai berikut.
+\begin{enumerate}
+\item Merekayasa sistem evaluasi heuristik Nielsen berbentuk alur kerja paralel yang menjalankan tiga MLLM \asing{open-weight} dan menggabungkan keputusannya melalui \asing{voting} mayoritas dan agregator regresi logistik dengan penyetelan hiperparameter melalui validasi silang bersarang.
+\item Mengukur kualitas keputusan sistem terhadap anotasi manusia pada 75 tangkapan layar web dan terhadap label pakar Farias et al. (2026), lalu membandingkannya dengan hasil LLM \asing{proprietary} yang dilaporkan Farias et al. (2026).
+\item Menganalisis pengaruh varian \asing{prompt}, strategi \asing{prompting}, dan aturan pembentukan label acuan terhadap kesimpulan kinerja sistem.
+\end{enumerate}
+
+\section{Manfaat Penelitian}\label{sec:manfaat}
+
+Secara akademis, penelitian ini memberikan bukti empiris tentang kemampuan MLLM \asing{open-weight} berukuran kecil dan konsensusnya dalam evaluasi heuristik, serta menunjukkan bahwa reliabilitas label acuan perlu dilaporkan bersama kinerja model. Penelitian ini juga menghasilkan dataset 75 tangkapan layar beranotasi beserta kartu konteks, protokol anotasi, dan kode yang dapat digunakan ulang. Secara praktis, sistem yang dibangun dapat dijalankan pada GPU gratis tanpa mengirim tangkapan layar ke pihak ketiga, sehingga dapat membantu desainer dan pengembang melakukan pemeriksaan awal sebelum evaluasi oleh ahli.

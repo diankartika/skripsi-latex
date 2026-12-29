@@ -1,0 +1,70 @@
+% =====================================================================
+% LAMPIRAN
+% =====================================================================
+\clearpage
+\pagestyle{isi}
+\input{lampiran_auto}
+
+% ---------------------------------------------------------------------
+\clearpage
+\lampiran{H}{Contoh Perhitungan Metrik}
+
+Lampiran ini memberikan contoh perhitungan metrik pada Subbab~\ref{sec:metrik} dengan matriks konfusi LLM \asing{proprietary} Farias et al. (2026) strategi ZS pada data uji pembanding. Matriks konfusinya ditunjukkan pada Tabel~\ref{tab:contoh-konfusi}.
+
+\begin{table}[H]
+\centering
+\caption{Matriks konfusi LLM \textit{proprietary} Farias et al. (2026) strategi ZS pada data uji pembanding}\label{tab:contoh-konfusi}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+& \textbf{Label pakar = 1} & \textbf{Label pakar = 0} \\
+\midrule
+\textbf{Keputusan sistem = 1} & TP = 23 & FP = 43 \\
+\textbf{Keputusan sistem = 0} & FN = 14 & TN = 40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Jumlah pasangan adalah $N = 23 + 43 + 14 + 40 = 120$. \asing{Precision}, \asing{recall}, dan F1-\asing{score} dihitung sebagai berikut.
+\begin{equation}
+P = \frac{23}{23 + 43} = 0{,}348, \qquad R = \frac{23}{23 + 14} = 0{,}622, \qquad F_1 = \frac{2 \times 23}{2 \times 23 + 43 + 14} = 0{,}447
+\end{equation}
+
+Untuk Cohen's kappa, kesepakatan teramati adalah proporsi pasangan yang keputusannya sama dengan label pakar, sedangkan kesepakatan harapan dihitung dari proporsi keputusan positif sistem $\hat{\pi} = 66/120 = 0{,}550$ dan proporsi positif pada label $\pi = 37/120 = 0{,}308$.
+\begin{equation}
+p_o = \frac{23 + 40}{120} = 0{,}525, \qquad p_e = 0{,}550 \times 0{,}308 + 0{,}450 \times 0{,}692 = 0{,}481
+\end{equation}
+\begin{equation}
+\kappa = \frac{p_o - p_e}{1 - p_e} = \frac{0{,}525 - 0{,}481}{1 - 0{,}481} = 0{,}085
+\end{equation}
+
+Seluruh nilai tersebut sama dengan nilai yang dilaporkan Farias et al. (2026). Kesepakatan teramati 0,525 tampak cukup tinggi, tetapi hampir seluruhnya dapat dijelaskan oleh kebetulan karena sistem menandai lebih dari separuh pasangan. Contoh ini menunjukkan alasan penggunaan kappa di samping akurasi.
+
+Contoh \asing{voting} mayoritas pada Persamaan~\eqref{eq:voting} adalah sebagai berikut. Apabila untuk satu pasangan tangkapan layar--heuristik Qwen3-VL memutuskan 1, Gemma~3 memutuskan 0, dan Phi-4-multimodal memutuskan 1, jumlah suara positif adalah 2. Karena $2 \ge 2$, keputusan \asing{voting} adalah 1. Apabila hanya satu model yang memutuskan 1, keputusan \asing{voting} adalah 0.
+
+% ---------------------------------------------------------------------
+\clearpage
+\lampiran{I}{Contoh Keluaran Mentah Model}
+
+Contoh keluaran mentah Qwen3-VL varian farias\_instrumen CoT untuk tangkapan layar s068 (Gambar~\ref{fig:temuan}) ditunjukkan di bawah. Keluaran ini dihasilkan dalam 19,1 detik dan berhasil diurai menjadi satu temuan H10. Meskipun diminta bernalar bertahap, model langsung menulis larik JSON akhir sesuai instruksi pada Lampiran~A.4. Pada tangkapan layar yang sama, anotator H menandai H1 dan H4 (Gambar~\ref{fig:temuan}), sedangkan anotator E tidak menandai masalah apa pun.
+
+\begin{Verbatim}[breaklines=true,numbers=none]
+[
+  {
+    "violated_heuristic": "H10 — Help and documentation",
+    "interface_element": "The 'We're Here to Help' section with a 'Contact Us' link",
+    "justification": "The section provides a link for users to contact support, which is helpful for users who may need assistance, but there is no additional documentation, FAQ, or explanatory text to guide users on how to use the contact feature or what to expect.",
+    "improvement_suggestion": "Add a brief description or tooltip next to 'Contact Us' explaining how to reach support or what information to expect when contacting.",
+    "severity": 1
+  }
+]
+\end{Verbatim}
+
+Baris JSON Lines yang menyimpan keluaran tersebut memuat kolom tambahan berikut (teks mentah dipersingkat).
+
+\begin{Verbatim}[breaklines=true,numbers=none]
+{"screen_id": "s068", "model": "qwen3vl4b", "variant": "farias_instrumen",
+ "strategy": "cot", "prompt_version": "farias-en-v1.0", "max_width": 1280,
+ "seconds": 19.1, "parse_ok": true, "error": null,
+ "violations": [{"heuristic": "H10", "severity": 1, ...}],
+ "raw_output": "[\n  {\n    \"violated_heuristic\": \"H10 — Help ..."}
+\end{Verbatim}

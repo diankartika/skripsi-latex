@@ -1,0 +1,228 @@
+% =====================================================================
+% BAGIAN AWAL
+% =====================================================================
+\newcommand{\judulid}{REKAYASA AGEN EVALUASI HEURISTIK NIELSEN BERBASIS KONSENSUS REGRESI MULTI-MLLM PADA ANTARMUKA WEB}
+\newcommand{\juduleng}{ENGINEERING A NIELSEN HEURISTIC EVALUATION AGENT BASED ON MULTI-MLLM REGRESSION CONSENSUS FOR WEB INTERFACES}
+\newcommand{\namamhs}{DIAN KARTIKA PUTRI}
+\newcommand{\nim}{23/512622/PA/21892}
+\newcommand{\tahunujian}{2027}
+
+% ---------- Sampul luar (tanpa nomor halaman) ----------
+\begin{titlepage}
+\centering\singlespacing
+{\bfseries SKRIPSI\par}
+\vspace{1.2cm}
+{\bfseries\judulid\par}
+\vspace{0.6cm}
+{\bfseries\itshape\juduleng\par}
+\vspace{1.6cm}
+\includegraphics[width=5.5cm]{figures/logo-ugm.png}\par
+\vspace{1.6cm}
+{\namamhs\par}
+{\nim\par}
+\vfill
+{\bfseries PROGRAM STUDI ILMU KOMPUTER\par
+DEPARTEMEN ILMU KOMPUTER DAN ELEKTRONIKA\par
+FAKULTAS MATEMATIKA DAN ILMU PENGETAHUAN ALAM\par
+UNIVERSITAS GADJAH MADA\par
+YOGYAKARTA\par
+\vspace{0.4cm}
+\tahunujian\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{1}
+\pagestyle{awal}
+
+% ---------- Halaman judul ----------
+\begin{center}\singlespacing
+\thispagestyle{awal}
+{\bfseries SKRIPSI\par}
+\vspace{1.0cm}
+{\bfseries\judulid\par}
+\vspace{0.5cm}
+{\bfseries\itshape\juduleng\par}
+\vspace{1.0cm}
+Diajukan untuk memenuhi salah satu syarat memperoleh derajat\par
+Sarjana Ilmu Komputer\par
+\vspace{1.0cm}
+\includegraphics[width=5.5cm]{figures/logo-ugm.png}\par
+\vspace{1.0cm}
+{\namamhs\par}
+{\nim\par}
+\vfill
+{\bfseries PROGRAM STUDI ILMU KOMPUTER\par
+DEPARTEMEN ILMU KOMPUTER DAN ELEKTRONIKA\par
+FAKULTAS MATEMATIKA DAN ILMU PENGETAHUAN ALAM\par
+UNIVERSITAS GADJAH MADA\par
+YOGYAKARTA\par
+\vspace{0.3cm}
+\tahunujian\par}
+\end{center}
+\clearpage
+
+% ---------- Halaman pengesahan ----------
+\chapter*{HALAMAN PENGESAHAN}
+\addcontentsline{toc}{chapter}{HALAMAN PENGESAHAN}
+\thispagestyle{awal}
+\begin{center}\singlespacing
+{\bfseries SKRIPSI\par}
+\vspace{0.4cm}
+{\bfseries\judulid\par}
+\vspace{1.0cm}
+Telah dipersiapkan dan disusun oleh\par
+\vspace{0.3cm}
+\namamhs\par
+\nim\par
+\vspace{1.0cm}
+Telah dipertahankan di depan Tim Penguji\par
+pada tanggal [tanggal ujian]\par
+\vspace{0.8cm}
+Susunan Tim Penguji\par
+\vspace{1.4cm}
+\begin{tabular}{p{6.2cm}p{6.2cm}}
+\centering [Nama lengkap dan gelar Pembimbing] & \centering [Nama lengkap dan gelar Penguji I] \tabularnewline
+\centering Pembimbing/Penguji & \centering Penguji \tabularnewline[2.2cm]
+\centering [Nama lengkap dan gelar Penguji II] & \tabularnewline
+\centering Penguji & \tabularnewline
+\end{tabular}
+\end{center}
+\catatanpenulis{Lengkapi nama dan gelar sesuai surat penetapan tim penguji. Pembimbing skripsi adalah Prof.\ Azhari; gelar lengkapnya perlu dicek. Hapus kolom Pembimbing II karena pembimbing hanya satu orang.}
+\clearpage
+
+% ---------- Pernyataan ----------
+\chapter*{PERNYATAAN}
+\addcontentsline{toc}{chapter}{PERNYATAAN}
+\thispagestyle{awal}
+Dengan ini saya menyatakan bahwa dalam skripsi ini tidak terdapat karya yang pernah diajukan untuk memperoleh gelar kesarjanaan di suatu perguruan tinggi, dan sepanjang pengetahuan saya juga tidak terdapat karya atau pendapat yang pernah ditulis atau diterbitkan oleh orang lain, kecuali yang secara tertulis diacu dalam naskah ini dan disebutkan dalam daftar pustaka.
+
+\vspace{1.5cm}
+\hfill\begin{minipage}{6cm}\centering\singlespacing
+Yogyakarta, [tanggal-bulan-tahun]\par
+\vspace{2.5cm}
+Dian Kartika Putri
+\end{minipage}
+\clearpage
+
+% ---------- Prakata ----------
+\chapter*{PRAKATA}
+\addcontentsline{toc}{chapter}{PRAKATA}
+\thispagestyle{awal}
+Puji syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa atas rahmat dan karunia-Nya sehingga skripsi berjudul ``Rekayasa Agen Evaluasi Heuristik Nielsen Berbasis Konsensus Regresi Multi-MLLM pada Antarmuka Web'' dapat diselesaikan. Skripsi ini disusun untuk memenuhi salah satu syarat memperoleh derajat Sarjana Ilmu Komputer pada Program Studi Ilmu Komputer, Departemen Ilmu Komputer dan Elektronika, Fakultas Matematika dan Ilmu Pengetahuan Alam, Universitas Gadjah Mada.
+
+Penyusunan skripsi ini tidak terlepas dari bantuan berbagai pihak. Oleh karena itu, penulis menyampaikan terima kasih kepada:
+\begin{enumerate}
+\item [Nama lengkap dan gelar], selaku dosen pembimbing yang telah memberikan arahan, koreksi, dan masukan selama penelitian dan penulisan skripsi ini;
+\item [Nama lengkap dan gelar] dan [Nama lengkap dan gelar], selaku dosen penguji yang telah memberikan catatan untuk perbaikan penelitian;
+\item [Nama lengkap dan gelar], selaku Ketua Program Studi Ilmu Komputer;
+\item para anotator yang telah meluangkan waktu untuk menilai tangkapan layar antarmuka web dalam penelitian ini;
+\item Farias dan rekan-rekan, yang materi pendukung penelitiannya digunakan sebagai data uji pembanding; serta
+\item orang tua dan keluarga atas doa dan dukungan yang tidak pernah putus.
+\end{enumerate}
+
+Penulis menyadari bahwa skripsi ini masih memiliki keterbatasan. Kritik dan saran yang membangun sangat penulis harapkan. Semoga skripsi ini bermanfaat bagi pengembangan penelitian evaluasi \asing{usability} berbantuan kecerdasan buatan.
+
+\vspace{1cm}
+\hfill\begin{minipage}{6cm}\centering\singlespacing
+Yogyakarta, [tanggal-bulan-tahun]\par
+\vspace{1.2cm}
+Penulis
+\end{minipage}
+\catatanpenulis{Sesuaikan daftar ucapan terima kasih. Pedoman meminta nama ditulis lengkap beserta gelar akademik dan menghindari pihak yang tidak terkait.}
+\clearpage
+
+% ---------- Daftar-daftar ----------
+\begingroup\singlespacing
+\tableofcontents
+\clearpage
+\addcontentsline{toc}{chapter}{DAFTAR TABEL}
+\listoftables
+\clearpage
+\addcontentsline{toc}{chapter}{DAFTAR GAMBAR}
+\listoffigures
+\clearpage
+\addcontentsline{toc}{chapter}{DAFTAR ALGORITMA DAN KODE PROGRAM}
+\listofalgoritmas
+\vspace{1cm}
+\listofkodeprograms
+\clearpage
+\addcontentsline{toc}{chapter}{DAFTAR LAMPIRAN}
+\listoflampiran
+\endgroup
+\clearpage
+
+% ---------- Daftar singkatan dan lambang ----------
+\chapter*{DAFTAR SINGKATAN DAN LAMBANG}
+\addcontentsline{toc}{chapter}{DAFTAR SINGKATAN DAN LAMBANG}
+\thispagestyle{awal}
+\begingroup\singlespacing\small
+\begin{longtable}{@{}p{3.2cm}p{10.3cm}@{}}
+\toprule
+\textbf{Singkatan/lambang} & \textbf{Arti} \\
+\midrule
+\endhead
+AUC & \asing{Area Under the ROC Curve}, luas di bawah kurva ROC \\
+CI & \asing{confidence interval}, selang kepercayaan \\
+CoT & \asing{chain-of-thought}, strategi penalaran bertahap \\
+CV & \asing{cross-validation}, validasi silang \\
+FN, FP, TN, TP & \asing{false negative}, \asing{false positive}, \asing{true negative}, \asing{true positive} \\
+FS & \asing{few-shot}, strategi prompting dengan contoh \\
+GPU & \asing{graphics processing unit} \\
+H1--H10 & Kode sepuluh heuristik Nielsen (Tabel~2.1) \\
+JSON & \asing{JavaScript Object Notation}, format keluaran terstruktur \\
+LLM & \asing{Large Language Model} \\
+LR & \asing{logistic regression}, regresi logistik \\
+MLLM & \asing{Multimodal Large Language Model} \\
+TBD & Status ``tidak bisa dinilai'' pada anotasi manusia \\
+UI, UX & \asing{User Interface}, \asing{User Experience} \\
+ZS & \asing{zero-shot}, strategi prompting tanpa contoh \\
+$\kappa$ & Cohen's kappa, ukuran kesepakatan dua penilai yang dikoreksi peluang kebetulan \\
+$\kappa_F$ & Fleiss' kappa, ukuran kesepakatan lebih dari dua penilai \\
+$\tau$ & Ambang keputusan agregator \\
+$C$ & Kebalikan kekuatan regularisasi L2 pada regresi logistik \\
+$\sigma(\cdot)$ & Fungsi sigmoid \\
+$\mathbf{1}[\cdot]$ & Fungsi indikator, bernilai 1 jika syarat terpenuhi dan 0 jika tidak \\
+$u$, $h$, $m$ & Indeks antarmuka (\asing{screen}), heuristik, dan model \\
+\bottomrule
+\end{longtable}
+\endgroup
+\clearpage
+
+% ---------- Intisari ----------
+\chapter*{INTISARI}
+\addcontentsline{toc}{chapter}{INTISARI}
+\thispagestyle{awal}
+\begin{center}\singlespacing
+\textbf{Rekayasa Agen Evaluasi Heuristik Nielsen Berbasis Konsensus Regresi Multi-MLLM pada Antarmuka Web}\par
+\vspace{0.4cm}
+Oleh\par
+Dian Kartika Putri\quad\nim
+\end{center}
+\vspace{0.3cm}
+\begingroup\singlespacing
+Evaluasi heuristik Nielsen bergantung pada evaluator ahli, dan hasilnya bervariasi antarevaluator. Penelitian sebelumnya melaporkan bahwa satu LLM \asing{proprietary} dengan \asing{prompt} tunggal menghasilkan \asing{recall} yang cukup tinggi, tetapi \asing{precision} dan kesepakatannya dengan pakar rendah. Penelitian ini merekayasa sistem agentik berbentuk alur kerja paralel yang menjalankan tiga MLLM \asing{open-weight} berukuran 4--5,6 miliar parameter (Qwen3-VL-4B, Gemma~3~4B, dan Phi-4-multimodal) tanpa pelatihan ulang. Setiap model dijalankan dengan dua varian \asing{prompt} dan tiga strategi \asing{prompting}, lalu 18 keputusan untuk setiap pasangan antarmuka--heuristik digabungkan melalui \asing{voting} mayoritas dan agregator regresi logistik yang hiperparameternya dipilih dengan validasi silang bersarang. Sistem dievaluasi pada 75 tangkapan layar web yang masing-masing dinilai dua anotator, dengan 54 tangkapan layar dari sumber eksternal sebagai data latih tambahan dan 12 antarmuka Farias et al. sebagai data uji pembanding. Hasil sementara menunjukkan bahwa kesepakatan antaranotator hampir setara kebetulan (rerata $\kappa$ = 0,059). Konfigurasi model terbaik sepakat dengan seorang anotator pada tingkat yang tidak berbeda nyata dari kesepakatan antaranotator. Agregator mencapai $\kappa$ = 0,232 dan F1 = 0,472 ketika label acuan dibentuk dengan aturan gabungan yang menganggap sel tidak dapat dinilai sebagai negatif, tetapi tidak unggul ketika sel tersebut dikeluarkan. Pada data Farias, belum ada konfigurasi yang melampaui LLM \asing{proprietary} yang dilaporkan. Temuan ini menunjukkan bahwa cara pembentukan label acuan lebih menentukan kesimpulan daripada pilihan metode agregasi, sehingga reliabilitas label perlu dilaporkan bersama kinerja model.
+
+\vspace{0.4cm}
+\noindent\textbf{Kata kunci:} evaluasi heuristik, \asing{usability}, \asing{multimodal large language model}, konsensus multi-model, regresi logistik, kesepakatan antaranotator
+\endgroup
+\catatanpenulis{Angka pada intisari berasal dari label sementara (belum diadjudikasi; batch~3 memakai pasangan anotator H dan E). Perbarui setelah label final tersedia.}
+\clearpage
+
+% ---------- Abstract ----------
+\chapter*{\textit{ABSTRACT}}
+\addcontentsline{toc}{chapter}{\textit{ABSTRACT}}
+\thispagestyle{awal}
+\begin{center}\singlespacing
+\textbf{\textit{Engineering a Nielsen Heuristic Evaluation Agent Based on Multi-MLLM Regression Consensus for Web Interfaces}}\par
+\vspace{0.4cm}
+\textit{by}\par
+Dian Kartika Putri\quad\nim
+\end{center}
+\vspace{0.3cm}
+\begingroup\singlespacing\itshape
+Nielsen's heuristic evaluation depends on expert evaluators, and its results vary between evaluators. Prior work reported that a single proprietary LLM with a single prompt achieves fairly high recall, but low precision and low agreement with experts. This study engineers an agentic system in the form of a parallel workflow that runs three open-weight MLLMs of 4--5.6 billion parameters (Qwen3-VL-4B, Gemma~3~4B, and Phi-4-multimodal) without retraining. Each model is run with two prompt variants and three prompting strategies, and the 18 decisions for each interface--heuristic pair are combined through majority voting and a logistic regression aggregator whose hyperparameters are selected with nested cross-validation. The system is evaluated on 75 web screenshots, each rated by two annotators, with 54 screenshots from external sources as additional training data and the 12 interfaces of Farias et al.\ as a comparison test set. Preliminary results show that inter-annotator agreement is close to chance (mean $\kappa$ = 0.059). The best model configuration agrees with an individual annotator at a level not significantly different from inter-annotator agreement. The aggregator reaches $\kappa$ = 0.232 and F1 = 0.472 when reference labels are formed with a union rule that treats non-assessable cells as negative, but it does not outperform single configurations when those cells are excluded. On the Farias data, no configuration exceeds the reported proprietary LLM. These findings indicate that the way reference labels are formed affects the conclusions more than the choice of aggregation method, so label reliability should be reported alongside model performance.
+
+\vspace{0.4cm}
+\noindent\textbf{Keywords:} heuristic evaluation, usability, multimodal large language model, multi-model consensus, logistic regression, inter-annotator agreement
+\endgroup
+\clearpage

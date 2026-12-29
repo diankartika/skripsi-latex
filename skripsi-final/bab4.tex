@@ -1,0 +1,335 @@
+% =====================================================================
+\chapter{Implementasi}\label{bab:implementasi}
+% =====================================================================
+
+Bab ini menjelaskan implementasi rancangan pada Bab~III, meliputi langkah implementasi, bahan dan peralatan, kode program beserta penjelasannya, pengujian implementasi termasuk kesalahan yang ditemukan dan cara penyelesaiannya, serta dokumentasi kode.
+
+\section{Langkah-Langkah Implementasi}\label{sec:langkah}
+
+Implementasi terdiri atas tiga komponen yang dikerjakan berurutan, yaitu web anotasi, paket inferensi MLLM, dan program agregator beserta analisisnya. Langkah implementasinya adalah sebagai berikut.
+\begin{enumerate}
+\item \textbf{Web anotasi.} Skema basis data, fungsi penugasan, dan kebijakan keamanan dibuat pada Supabase (PostgreSQL). Antarmuka web dibangun sebagai aplikasi statis yang di-\asing{deploy} pada Cloudflare Workers. Tangkapan layar diunggah ke Supabase Storage, sedangkan kartu konteks dimasukkan ke tabel \kode{screens} melalui skrip SQL.
+\item \textbf{Penugasan dan pemantauan anotator.} Email anotator didaftarkan ke tabel \kode{annotators}, lalu setiap batch ditugaskan dengan fungsi \kode{admin\_assign\_batch} yang membuat urutan acak per anotator. Kemajuan dan waktu aktif anotator dipantau melalui kueri SQL.
+\item \textbf{Paket inferensi.} Tangkapan layar, berkas \kode{screens.csv} berisi kartu konteks, serta modul \kode{heval\_run.py}, \kode{prompts.py}, dan \kode{prompt\_addon.py} dikemas sebagai dataset Kaggle. Tiga \asing{notebook}, satu untuk setiap model, memuat model, mendefinisikan fungsi pembangkitan teks, lalu memanggil fungsi \kode{run} yang sama.
+\item \textbf{Inferensi.} \asing{Notebook} dijalankan dalam mode \asing{commit} Kaggle agar tetap berjalan tanpa sesi interaktif. Inferensi dilakukan dua kali: pada 75 tangkapan layar data utama, dan pada 66 tangkapan layar gabungan data latih eksternal serta data uji pembanding. Keluaran disimpan dalam berkas JSON Lines dan dapat dilanjutkan apabila sesi terputus.
+\item \textbf{Ekspor label.} Status per heuristik dan temuan seluruh anotator diekspor dari basis data ke CSV, lalu label acuan dibentuk dengan aturan pada Subbab~\ref{sec:aturan-label}.
+\item \textbf{Agregator dan analisis.} Program \kode{agregator.py} menjalankan skenario E1--E3, sedangkan \kode{analisis\_label.py} menjalankan skenario A1--A4. Kedua program berjalan pada CPU.
+\end{enumerate}
+
+\section{Bahan dan Peralatan}\label{sec:bahan}
+
+Perangkat keras dan perangkat lunak yang digunakan dirangkum pada Tabel~\ref{tab:peralatan}. Versi pustaka Transformers berbeda antarmodel karena Phi-4-multimodal membutuhkan kode model khusus (\kode{trust\_remote\_code}) yang hanya kompatibel dengan versi tertentu, sedangkan Qwen3-VL membutuhkan versi yang lebih baru.
+
+\begin{longtable}{@{}p{3.3cm}p{5.5cm}p{4.3cm}@{}}
+\caption{Bahan dan peralatan implementasi}\label{tab:peralatan}\\
+\toprule
+\textbf{Komponen} & \textbf{Spesifikasi} & \textbf{Penggunaan} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Komponen} & \textbf{Spesifikasi} & \textbf{Penggunaan} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Komputasi inferensi & Kaggle Notebook, 2 GPU NVIDIA T4 (16 GB per GPU), batas 12 jam per sesi & Inferensi ketiga MLLM \\
+Pustaka model & PyTorch; Transformers $\ge$ 4.57 untuk Qwen3-VL dan Gemma~3; Transformers 4.48.2, Accelerate 1.3.0, dan PEFT 0.13.2 untuk Phi-4-multimodal (Wolf et al., 2020) & Pemuatan model dan pembangkitan teks \\
+Pengolahan gambar & Pillow & Konversi RGB dan pengecilan gambar \\
+Analisis & Python 3, pandas 3.0.5, NumPy 2.5.3, scikit-learn 1.9.1 (Pedregosa et al., 2011) & Agregator, validasi silang, metrik, \asing{bootstrap} \\
+Basis data dan autentikasi & Supabase: PostgreSQL, \asing{Row Level Security}, Auth dengan tautan email, Storage & Penyimpanan tangkapan layar, kartu konteks, dan anotasi \\
+Hosting antarmuka anotasi & Cloudflare Workers & Penyajian web anotasi \\
+Visualisasi & Matplotlib dan Graphviz & Pembuatan grafik dan diagram \\
+\end{longtable}
+
+\section{Kode Program dan Penjelasan}\label{sec:kode}
+
+\subsection{Web anotasi}\label{sec:web}
+
+Basis data web anotasi terdiri atas enam tabel, yaitu \kode{annotators}, \kode{screens}, \kode{assignments}, \kode{consents}, \kode{heuristic\_responses}, dan \kode{findings}. Tabel \kode{screens} menyimpan kartu konteks serta kolom \kode{source} dan \kode{is\_gold} yang sengaja tidak ditampilkan kepada anotator. Tabel \kode{assignments} menyimpan urutan acak, waktu mulai, waktu kirim, dan waktu aktif. Waktu aktif hanya dihitung ketika tab peramban terlihat, sehingga dapat dipakai untuk analisis dan pembayaran. Struktur tabel penyimpan status dan temuan ditunjukkan pada Kode Program~\ref{kode:skema}.
+
+\begin{kodeprogram}[H]
+\caption{Tabel status per heuristik dan tabel temuan pada basis data anotasi}\label{kode:skema}
+\begin{Verbatim}
+-- Status per heuristik: satu baris per anotator x screen x heuristik.
+create table if not exists public.heuristic_responses (
+  annotator_email    text not null,
+  screen_id          text not null,
+  heuristic          smallint not null check (heuristic between 1 and 10),
+  status             text not null check (status in
+                       ('ada_masalah', 'aman', 'tidak_bisa_dinilai')),
+  instrument_version text not null,
+  updated_at         timestamptz not null default now(),
+  primary key (annotator_email, screen_id, heuristic));
+
+-- Temuan masalah (hanya untuk status 'ada_masalah').
+-- bbox ternormalisasi 0-1 terhadap ukuran gambar: {"x":..,"y":..,"w":..,"h":..}
+create table if not exists public.findings (
+  id          uuid primary key default gen_random_uuid(),
+  annotator_email text not null,
+  screen_id   text not null,
+  heuristic   smallint not null check (heuristic between 1 and 10),
+  bbox        jsonb,
+  element     text not null default '',
+  problem     text not null default '',
+  severity    smallint check (severity between 1 and 4),
+  instrument_version text not null);
+\end{Verbatim}
+\end{kodeprogram}
+
+Kolom \kode{instrument\_version} pada Kode Program~\ref{kode:skema} mencatat versi instrumen yang dipakai ketika jawaban diberikan, sehingga perubahan instrumen di kemudian hari tidak tercampur dengan data lama. Kotak pembatas disimpan dalam koordinat ternormalisasi 0--1 agar tidak bergantung pada ukuran tampilan di peramban anotator.
+
+Kelengkapan jawaban dijaga di sisi basis data, bukan hanya di sisi antarmuka. Fungsi \kode{submit\_screen} pada Kode Program~\ref{kode:submit} menolak pengiriman apabila masih ada heuristik yang belum dinilai, ada status ``ada masalah'' tanpa temuan, atau ada temuan yang belum lengkap. Setelah dikirim, jawaban terkunci. Fungsi ini dijalankan dengan hak \asing{security definer} sehingga anotator tidak dapat mengubah tabel \kode{assignments} secara langsung. Kebijakan \asing{Row Level Security} membatasi setiap anotator agar hanya dapat membaca dan mengubah jawabannya sendiri. Skema lengkap dirangkum pada Lampiran~D.
+
+\begin{kodeprogram}[H]
+\caption{Validasi kelengkapan pada fungsi pengiriman tangkapan layar (dipersingkat)}\label{kode:submit}
+\begin{Verbatim}
+-- Kirim screen. Ditolak kalau belum lengkap. Setelah dikirim, jawaban terkunci.
+select count(*) into v_answered from public.heuristic_responses
+where annotator_email = v_email and screen_id = p_screen_id;
+if v_answered < 10 then
+  raise exception 'Masih ada heuristik yang belum dinilai (% dari 10)', v_answered;
+end if;
+select count(*) into v_missing_findings from public.heuristic_responses r
+where r.annotator_email = v_email and r.screen_id = p_screen_id
+  and r.status = 'ada_masalah'
+  and not exists (select 1 from public.findings f
+                  where f.annotator_email = r.annotator_email
+                    and f.screen_id = r.screen_id and f.heuristic = r.heuristic);
+if v_missing_findings > 0 then
+  raise exception 'Ada heuristik berstatus "Ada masalah" tanpa temuan';
+end if;
+update public.assignments
+set submitted_at = now(),
+    active_ms = active_ms + least(greatest(coalesce(p_ms, 0), 0), 120000)
+where annotator_email = v_email and screen_id = p_screen_id;
+\end{Verbatim}
+\end{kodeprogram}
+
+Pada baris terakhir Kode Program~\ref{kode:submit}, tambahan waktu aktif dari satu kiriman dibatasi paling banyak 120.000 milidetik agar kesalahan pencatatan di sisi peramban tidak menggelembungkan waktu kerja. Tampilan daftar tangkapan layar pada web anotasi ditunjukkan pada Gambar~\ref{fig:web}. Anotator melihat kemajuan pengerjaan, status setiap tangkapan layar, serta tautan ke halaman panduan.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/g_web_anotasi.png}
+\caption[Halaman daftar tangkapan layar pada web anotasi]{Halaman daftar tangkapan layar pada web anotasi. Setiap baris menampilkan judul kartu konteks dan status pengerjaan}\label{fig:web}
+\end{figure}
+
+\catatanpenulis{Tambahkan satu tangkapan layar halaman penilaian (pemilihan status H1--H10 dan penggambaran kotak pembatas) agar alur anotasi pada Gambar~\ref{fig:alur-anotasi} terlihat lengkap.}
+
+\subsection{Paket inferensi}\label{sec:paket}
+
+Paket inferensi dirancang agar ketiga \asing{notebook} memakai kode penyusunan \asing{prompt}, pengolahan gambar, dan penyimpanan yang identik. Perbedaan antarmodel hanya terletak pada pemuatan model dan fungsi pembangkitan teks. Pengolahan gambar ditunjukkan pada Kode Program~\ref{kode:gambar}, yang mengimplementasikan Persamaan~\eqref{eq:resize}.
+
+\begin{kodeprogram}[H]
+\caption{Pengolahan gambar sebelum dikirim ke model}\label{kode:gambar}
+\begin{Verbatim}
+MAX_WIDTH = 1280   # sama dengan aturan pengecilan gambar pada notebook Farias
+
+def prepare_image(url, name):
+    """Unduh sekali, simpan versi yang sudah dikecilkan, kembalikan path lokal."""
+    path = os.path.join(IMG_DIR, f"{name}.png")
+    if os.path.exists(path):          # gambar yang sama tidak diproses dua kali
+        return path
+    im = Image.open(os.path.join(data_dir(), url))
+    im = im.convert("RGB")            # buang kanal alfa
+    if im.width > MAX_WIDTH:          # hanya diperkecil, tidak pernah diperbesar
+        im = im.resize((MAX_WIDTH, int(im.height * MAX_WIDTH / im.width)),
+                       Image.LANCZOS)
+    im.save(path)
+    return path
+\end{Verbatim}
+\end{kodeprogram}
+
+Pesan yang dikirim ke model disusun oleh fungsi \kode{build\_messages}. Pesan pertama berisi pesan sistem, sedangkan pesan kedua berisi teks pengguna diikuti gambar. Pada varian farias\_instrumen, kartu konteks dan instrumen disisipkan setelah daftar heuristik. Fungsi pembangkitan teks untuk Qwen3-VL dan Gemma~3 ditunjukkan pada Kode Program~\ref{kode:generate}.
+
+\begin{kodeprogram}[H]
+\caption{Pemuatan model dan fungsi pembangkitan teks untuk Qwen3-VL (Gemma~3 serupa)}\label{kode:generate}
+\begin{Verbatim}
+MODEL_ID = "Qwen/Qwen3-VL-4B-Instruct"
+DTYPE = torch.float16                    # Gemma 3 memakai torch.bfloat16
+processor = AutoProcessor.from_pretrained(MODEL_ID)
+model = AutoModelForImageTextToText.from_pretrained(
+    MODEL_ID, torch_dtype=DTYPE, device_map="auto",
+    max_memory={0: "12GiB", 1: "14GiB"}).eval()   # bagi bobot ke dua GPU T4
+
+@torch.inference_mode()
+def generate(messages, max_new_tokens):
+    inputs = processor.apply_chat_template(
+        messages, tokenize=True, add_generation_prompt=True,
+        return_dict=True, return_tensors="pt").to(model.device)
+    out = model.generate(**inputs, max_new_tokens=max_new_tokens,
+                         do_sample=False)            # dekode deterministik
+    text = processor.batch_decode(out[:, inputs["input_ids"].shape[1]:],
+                                  skip_special_tokens=True)[0]
+    del inputs, out
+    torch.cuda.empty_cache()                         # cegah memori menumpuk
+    return text
+\end{Verbatim}
+\end{kodeprogram}
+
+Pada Kode Program~\ref{kode:generate}, parameter \kode{max\_memory} membatasi pemakaian memori setiap GPU sehingga bobot model dan aktivasi tersebar ke dua GPU. Parameter \kode{do\_sample=False} membuat model selalu memilih token dengan peluang tertinggi, sehingga keluaran yang sama dapat direproduksi. Phi-4-multimodal tidak memakai \asing{chat template} yang sama; \asing{prompt}-nya disusun dengan penanda khusus \kode{<|system|>}, \kode{<|user|>}, \kode{<|image\_1|>}, dan \kode{<|assistant|>} sesuai dokumentasi modelnya, serta memakai implementasi \asing{attention} \kode{eager}.
+
+Seluruh konfigurasi dijalankan oleh fungsi \kode{run} pada Kode Program~\ref{kode:run}. Setiap keluaran langsung ditambahkan ke berkas JSON Lines bersama metadata versi \asing{prompt}, versi instrumen, lebar gambar maksimum, waktu, status penguraian, dan teks mentah. Sebelum memulai, fungsi membaca berkas yang sudah ada dan melewati tangkapan layar yang sudah selesai. Dengan cara ini, sesi yang terputus dapat dilanjutkan tanpa mengulang inferensi.
+
+\begin{kodeprogram}[H]
+\caption{Perulangan utama inferensi yang dapat dilanjutkan (dipersingkat)}\label{kode:run}
+\begin{Verbatim}
+for variant in variants:
+    for strategy in strategies:
+        out_path = f"{OUT_DIR}/{model_name}_{variant}_{strategy}.jsonl"
+        done = {json.loads(l)["screen_id"] for l in open(out_path)} \
+               if os.path.exists(out_path) else set()
+        for row in [r for r in screens if r["id"] not in done]:
+            msgs = build_messages(row, strategy, variant)
+            t0 = time.time()
+            try:
+                text, err = generate(msgs, P.MAX_NEW_TOKENS), None
+            except Exception as e:           # galat dicatat, tidak menghentikan run
+                text, err = "", repr(e)
+            violations, ok = parse_output(text)
+            rec = {"screen_id": row["id"], "model": model_name,
+                   "variant": variant, "strategy": strategy,
+                   "prompt_version": P.PROMPT_VERSION, "max_width": MAX_WIDTH,
+                   "seconds": round(time.time() - t0, 1), "parse_ok": ok,
+                   "error": err, "violations": violations, "raw_output": text}
+            with open(out_path, "a") as fh:  # ditulis segera, aman jika terputus
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+\end{Verbatim}
+\end{kodeprogram}
+
+\subsection{Pengurai keluaran}\label{sec:pengurai}
+
+Pengurai mengimplementasikan Persamaan~\eqref{eq:normalisasi}. Inti pengurai ditunjukkan pada Kode Program~\ref{kode:parse}. Fungsi \kode{\_candidates} memindai teks dan mengumpulkan seluruh blok \kode{[...]} dan \kode{\{...\}} tingkat teratas, lalu pengurai mencoba blok-blok tersebut dari yang paling belakang. Urutan ini dipilih karena model yang diminta bernalar sering menulis penjelasan terlebih dahulu sebelum JSON akhir.
+
+\begin{kodeprogram}[H]
+\caption{Penguraian keluaran model menjadi daftar temuan (dipersingkat)}\label{kode:parse}
+\begin{Verbatim}
+def parse_output(text):
+    if text.strip() in ("[]", ""):
+        return [], text.strip() == "[]"       # larik kosong = sah, tanpa pelanggaran
+    for raw in _candidates(text):             # blok JSON dari belakang ke depan
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict):            # bentuk {"violations": [...]}
+            data = data.get("violations", data.get("violacoes"))
+        if not isinstance(data, list):
+            continue
+        out = []
+        for v in data:
+            h = _norm_h(_pick(v, "violated_heuristic", "heuristica_violada",
+                              "heuristic"))   # "H4 - Consistency" -> "H4"
+            if h:
+                out.append({"heuristic": h,
+                            "severity": _pick(v, "severity", "severidade"), ...})
+        if out or data == []:
+            return out, True
+    return [], False                          # gagal urai
+\end{Verbatim}
+\end{kodeprogram}
+
+\subsection{Agregator dan analisis}\label{sec:kode-agregator}
+
+Program \kode{agregator.py} membaca seluruh berkas JSON Lines, membentuk fitur pada Persamaan~\eqref{eq:fitur}, lalu menjalankan skenario E1--E3. Fungsi \kode{tune} pada Kode Program~\ref{kode:tune} mengimplementasikan validasi silang dalam pada Algoritma~\ref{alg:tuning}. Evaluasi validasi silang dalam hanya dilakukan pada baris data utama, sedangkan data latih eksternal hanya ditambahkan ke bagian latih setiap lipatan.
+
+\begin{kodeprogram}[H]
+\caption{Pemilihan hiperparameter dengan validasi silang dalam (dipersingkat)}\label{kode:tune}
+\begin{Verbatim}
+def tune(X_own, y_own, groups_own, extra_options):
+    splits = list(GroupKFold(n_splits=5).split(X_own, y_own, groups_own))
+    best = None
+    for ext_name, ext in extra_options.items():      # kebijakan data eksternal
+        for fitur, with_h, C in itertools.product(*TUNING_GRID.values()):
+            hp = {"fitur": fitur, "heuristik": with_h, "C": C}
+            prob = np.zeros(len(y_own))
+            for tr, te in splits:
+                Xtr, ytr = X_own.iloc[tr], y_own[tr]
+                if ext is not None:                  # hanya masuk ke bagian latih
+                    Xtr = pd.concat([Xtr, ext[0]])
+                    ytr = np.concatenate([ytr, ext[1]])
+                prob[te] = predict_proba(fit_lr(Xtr, ytr, hp), X_own.iloc[te], hp)
+            t, score = best_threshold(y_own, prob)  # ambang terbaik menurut kappa
+            if best is None or score > best["skor_cv_dalam"]:
+                best = {**hp, "ambang": t, "eksternal": ext_name,
+                        "skor_cv_dalam": score}
+    return best
+\end{Verbatim}
+\end{kodeprogram}
+
+Program \kode{analisis\_label.py} memakai fungsi yang sama untuk membentuk fitur dan menyetel agregator, lalu menambahkan pembentukan label dengan empat aturan pada Persamaan~\eqref{eq:aturan}, perhitungan kesepakatan antaranotator dan model, \asing{thoroughness} serta \asing{validity}, dan \asing{bootstrap} berkelompok yang distratifikasi per batch.
+
+\section{Pengujian Implementasi}\label{sec:uji-implementasi}
+
+Pengujian implementasi bertujuan memastikan bahwa setiap komponen bekerja sesuai rancangan sebelum hasilnya ditafsirkan. Pengujian yang dilakukan dan hasilnya dirangkum pada Tabel~\ref{tab:uji-implementasi}.
+
+\begin{longtable}{@{}p{3.5cm}p{5.5cm}p{4.1cm}@{}}
+\caption{Pengujian implementasi dan hasilnya}\label{tab:uji-implementasi}\\
+\toprule
+\textbf{Pengujian} & \textbf{Cara} & \textbf{Hasil} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Pengujian} & \textbf{Cara} & \textbf{Hasil} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Kebenaran perhitungan metrik & Menghitung ulang metrik LLM Farias et al. (2026) dari transkripsi keputusan per antarmuka & Sama persis dengan nilai yang dilaporkan: P = 0,348; R = 0,622; F1 = 0,447; $\kappa$ = 0,085 (ZS) \\
+Penyusunan \asing{prompt} dan gambar & Menjalankan paket dengan fungsi pembangkitan tiruan dan sel uji dua tangkapan layar sebelum inferensi penuh & Kartu konteks dan instrumen hanya muncul pada varian farias\_instrumen; ukuran gambar sesuai Persamaan~\eqref{eq:resize} \\
+Kelengkapan keluaran & Memeriksa jumlah baris, duplikasi, dan galat setiap berkas JSON Lines & 6 berkas $\times$ 75 baris dan 6 berkas $\times$ 66 baris per model; tanpa duplikasi dan tanpa galat eksekusi \\
+Keterulangan & Membandingkan keluaran Phi-4-multimodal varian farias dari dua run terpisah & Identik, sesuai dengan dekode deterministik \\
+Kebocoran pada tuning & Menjalankan validasi silang bersarang dengan label acak & Kappa \asing{out-of-fold} di sekitar nol ($-$0,026), sehingga prosedur tidak membocorkan informasi data uji \\
+Penguraian keluaran & Menghitung keluaran gagal urai & 2 dari 1.350 keluaran pada data utama dan 2 dari 1.188 keluaran pada data gabungan (Subbab~\ref{sec:hasil-keluaran}) \\
+Ekspor label & Membandingkan jumlah baris ekspor dengan jumlah anotator dan tangkapan layar & 1.700 baris = (6 $\times$ 25 + 20) $\times$ 10 \\
+\end{longtable}
+
+Selama implementasi ditemukan sejumlah kesalahan. Kesalahan tersebut, penyebabnya, dan cara penyelesaiannya dirangkum pada Tabel~\ref{tab:debug}.
+
+\begin{longtable}{@{}p{3.6cm}p{4.5cm}p{5.0cm}@{}}
+\caption{Pelacakan kesalahan selama implementasi}\label{tab:debug}\\
+\toprule
+\textbf{Gejala} & \textbf{Penyebab} & \textbf{Penyelesaian} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Gejala} & \textbf{Penyebab} & \textbf{Penyelesaian} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\asing{CUDA out of memory} pada Phi-4-multimodal & Seluruh bobot dan aktivasi dimuat ke satu GPU & \kode{device\_map="auto"} dengan \kode{max\_memory}, pengosongan \asing{cache} GPU setelah setiap panggilan, dan pengaturan variabel lingkungan \kode{PYTORCH\_CUDA\_\allowbreak ALLOC\_CONF} bernilai \kode{expandable\_\allowbreak segments:True}; baris yang gagal dihapus lalu dijalankan ulang \\
+Run Phi-4-multimodal melewati batas 12 jam dan nama varian tidak dikenali & \kode{VARIANTS = (\allowbreak"farias\_instrumen")} adalah string, bukan \asing{tuple}, sehingga perulangan berjalan per huruf & Ditulis sebagai list \kode{[\allowbreak"farias\_instrumen"]}; keluaran yang salah dibuang dan run diulang \\
+Area hitam berbintik pada tangkapan layar data latih & Area transparan PNG dibaca sebagai hitam setelah konversi RGB & Area transparan diratakan menjadi putih sebelum dikemas \\
+Ekspor anotasi hanya berisi 100 baris & Batas bawaan tampilan hasil pada editor SQL Supabase & Batas tampilan diubah menjadi tanpa batas atau ditambahkan \kode{limit 10000}; jumlah baris diverifikasi \\
+Keluaran Phi-4-multimodal kosong atau tidak sesuai & \asing{Chat template} model berbeda dari model lain & \asing{Prompt} disusun dengan penanda khusus model dan implementasi \asing{attention} \kode{eager} \\
+Keluaran gagal urai & Model menulis JSON tidak sah, misalnya tanda kutip yang salah atau pengulangan temuan hingga batas token & Tidak diperbaiki secara manual; dicatat sebagai gagal urai agar perlakuan seragam (Subbab~\ref{sec:normalisasi}) \\
+Berkas keluaran hilang setelah sesi berakhir & Direktori kerja Kaggle tidak persisten di luar sesi & \asing{Notebook} dijalankan dalam mode \asing{commit} dan seluruh keluaran dikemas sebagai berkas zip \\
+\end{longtable}
+
+\section{Dokumentasi Kode}\label{sec:dokumentasi}
+
+Kode dan data disusun dalam tiga folder yang masing-masing dilengkapi berkas README. Struktur utamanya adalah sebagai berikut.
+\begin{Verbatim}[numbers=none]
+kaggle_heval/                  # paket inferensi (diunggah sebagai dataset Kaggle)
+  data/screens.csv             # daftar screen + kartu konteks
+  data/images/                 # tangkapan layar
+  data/heval_run.py            # gambar, prompt, perulangan run, pengurai
+  data/prompts.py              # prompt Farias (EN), versi farias-en-v1.0
+  data/prompt_addon.py         # instrumen anotasi v1.0 dan kartu konteks
+  notebooks/01_qwen3vl_4b.ipynb, 02_gemma3_4b.ipynb, 03_phi4_multimodal.ipynb
+agregator/
+  agregator.py                 # skenario E1-E3
+  analisis_label.py            # skenario A1-A4
+  data/hasil_75/, data/hasil_66/   # keluaran mentah JSON Lines
+  data/label_*.csv, data/status_anotator.csv
+  hasil/                       # tabel hasil (CSV) dan log
+web_anotasi/
+  schema.sql, seed.sql, export.sql
+\end{Verbatim}
+
+Setiap baris berkas JSON Lines menyimpan satu keluaran model untuk satu tangkapan layar dengan kolom yang ditunjukkan pada Kode Program~\ref{kode:run}. Teks mentah keluaran selalu disimpan sehingga penguraian dapat diulang tanpa menjalankan inferensi kembali. Contoh keluaran mentah disajikan pada Lampiran~I. Seluruh parameter penting, seperti versi \asing{prompt}, versi instrumen, ruang pencarian hiperparameter, dan benih acak \asing{bootstrap} (20261229), didefinisikan sebagai konstanta di bagian awal program sehingga mudah ditelusuri.
+
+\catatanpenulis{Tambahkan tautan repositori (misalnya GitHub) jika kode dan dataset akan dipublikasikan.}

@@ -1,0 +1,22 @@
+% =====================================================================
+\chapter{Simpulan dan Saran}\label{bab:simpulan}
+% =====================================================================
+
+\section{Simpulan}\label{sec:simpulan}
+
+Berdasarkan hasil penelitian dengan label acuan sementara, simpulan penelitian ini adalah sebagai berikut.
+\begin{enumerate}
+\item Sistem evaluasi heuristik Nielsen berbentuk alur kerja paralel telah berhasil direkayasa. Sistem menjalankan tiga MLLM \asing{open-weight} berukuran sekitar 4 miliar parameter dalam 18 konfigurasi pada dua GPU T4, lalu menggabungkan keputusannya melalui \asing{voting} mayoritas dan agregator regresi logistik yang disetel dengan validasi silang bersarang per situs. Sistem menghasilkan keluaran terstruktur yang hampir selalu dapat diurai (4 gagal urai dari 2.538 keluaran) dan dapat direproduksi karena memakai dekode deterministik. Penyetelan bersarang terbukti tidak membocorkan informasi data uji.
+\item Pada data utama dengan aturan label gabungan dan TBD = 0, agregator mencapai Cohen's kappa 0,232 [0,161; 0,297] dan F1-\asing{score} 0,472, sedikit di atas konfigurasi tunggal terbaik (Qwen3-VL varian farias\_instrumen CoT, $\kappa$ = 0,204) dan di atas \asing{voting} mayoritas terbaik ($\kappa$ = 0,148). Ketika model diperlakukan sebagai evaluator tambahan, konfigurasi terbaik tidak berbeda nyata dari seorang anotator manusia ($\Delta\kappa$ = +0,019 [$-$0,051; 0,090]), tetapi kesepakatan antaranotator sendiri sangat lemah ($\bar{\kappa}$ = 0,059). Pada data uji pembanding, belum ada konfigurasi tunggal, \asing{voting}, maupun agregator yang melampaui LLM \asing{proprietary} Farias et al. (2026) (F1 0,447--0,510); F1 tertinggi model kecil adalah 0,468 dan agregator mencapai 0,409. Seluruh selang kepercayaan pada data uji pembanding lebar karena hanya mencakup 12 antarmuka.
+\item Kesimpulan tentang kinerja sistem lebih bergantung pada aturan pembentukan label acuan daripada pada pilihan metode. Kappa agregator berkisar dari $-$0,024 hingga 0,232 bergantung pada perlakuan status TBD, sedangkan selisih antara agregator, konfigurasi tunggal terbaik, dan \asing{voting} terbaik pada aturan yang sama paling besar 0,163. Penambahan kartu konteks dan instrumen meningkatkan Qwen3-VL tetapi membuat Phi-4-multimodal menandai hampir seluruh heuristik. Strategi \asing{few-shot} membuat model, terutama Phi-4-multimodal, meniru heuristik pada contoh sehingga kesalahannya berkorelasi dan \asing{voting} tidak memberikan manfaat. Seluruh konfigurasi memiliki titik buta pada H7 dan H10.
+\end{enumerate}
+
+\section{Saran}\label{sec:saran}
+
+Saran untuk penelitian selanjutnya adalah sebagai berikut.
+\begin{enumerate}
+\item Label acuan perlu diperkuat sebelum kinerja sistem disimpulkan secara final, yaitu dengan mengadjudikasi 185 sel yang berbeda, melengkapi anotasi anotator \asing{senior} pada batch~3, dan menetapkan perlakuan status TBD sebelum melihat hasil model. Untuk heuristik yang sering membutuhkan interaksi, seperti H3 dan H9, penilaian perlu dipisahkan dari penilaian yang cukup dilakukan dari tampilan statis.
+\item Contoh \asing{few-shot} perlu dirancang agar tidak bias terhadap heuristik tertentu, misalnya dengan beberapa contoh yang mencakup heuristik berbeda dan contoh tanpa pelanggaran, karena contoh tunggal berisi H1 dan H8 terbukti ditiru secara berlebihan.
+\item Data uji pembanding perlu diperluas di luar 12 antarmuka agar perbedaan antara model kecil dan LLM \asing{proprietary} dapat diuji secara statistik.
+\item Komponen agen yang belum diimplementasikan, seperti persepsi halaman web dari URL atau DOM, verifikasi temuan, dan lokalisasi temuan dengan kotak pembatas, dapat diteliti untuk mengatasi titik buta pada heuristik yang bergantung pada interaksi.
+\end{enumerate}

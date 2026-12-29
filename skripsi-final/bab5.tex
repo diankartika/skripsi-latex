@@ -1,0 +1,319 @@
+% =====================================================================
+\chapter{Hasil dan Pembahasan}\label{bab:hasil}
+% =====================================================================
+
+Bab ini menyajikan hasil eksperimen dan pembahasannya. Bagian pertama merangkum rancangan eksperimen yang dijalankan. Bagian kedua menyajikan hasil secara berurutan, mulai dari perilaku keluaran model, kesepakatan antarmodel dan antaranotator, kinerja model dan agregator pada data utama, hingga perbandingan dengan Farias et al. (2026). Bagian ketiga membahas penyebab hasil tersebut dan keterkaitannya dengan penelitian terdahulu.
+
+\section{Rancangan Eksperimen}\label{sec:rancangan-eksperimen}
+
+Eksperimen dijalankan sesuai skenario pada Tabel~\ref{tab:skenario}. Setiap model dijalankan pada seluruh 141 tangkapan layar dengan dua varian \asing{prompt} dan tiga strategi, sehingga diperoleh 3 $\times$ 6 $\times$ 141 = 2.538 keluaran mentah. Parameter yang dibuat sama untuk seluruh konfigurasi adalah teks \asing{prompt} (versi \kode{farias-en-v1.0}), instrumen (versi 1.0), lebar gambar maksimum 1.280 piksel, dekode deterministik, dan batas keluaran 2.048 token. Parameter agregator dipilih melalui validasi silang bersarang dengan ruang pencarian pada Tabel~\ref{tab:grid}. Seluruh selang kepercayaan dihitung dengan 2.000 ulangan \asing{bootstrap} dan benih acak 20261229.
+
+Label acuan data utama yang digunakan pada bab ini masih sementara. Label tersebut belum melalui adjudikasi, dan batch~3 menggunakan pasangan anotator H (\asing{mid-level}) dan E (\asing{junior}) karena anotator \asing{senior} F belum selesai. Karena itu, kesimpulan pada bab ini dirumuskan secara hati-hati dan dilengkapi analisis sensitivitas terhadap aturan label.
+
+\catatanpenulis{Seluruh angka yang bergantung pada label manusia (Subbab~\ref{sec:hasil-anotator} sampai \ref{sec:hasil-bobot}) perlu dihitung ulang setelah adjudikasi 185 sel yang berbeda dan setelah anotator F selesai. Cukup jalankan ulang \kode{agregator.py} dan \kode{analisis\_label.py} dengan berkas label yang baru. Hasil pada data uji pembanding tanpa pelatihan (Subbab~\ref{sec:hasil-farias}, baris konfigurasi tunggal dan \textit{voting}) tidak bergantung pada label manusia dan bersifat final.}
+
+\section{Hasil}\label{sec:hasil}
+
+\subsection{Karakteristik keluaran model}\label{sec:hasil-keluaran}
+
+Rata-rata jumlah pelanggaran yang dilaporkan setiap konfigurasi pada data utama ditunjukkan pada Gambar~\ref{fig:rerata}. Pola yang paling menonjol adalah perbedaan perilaku antarmodel. Qwen3-VL varian farias ZS hampir tidak melaporkan pelanggaran (0,5 per tangkapan layar), sedangkan Phi-4-multimodal varian farias\_instrumen ZS dan CoT melaporkan rata-rata 9,6 pelanggaran per tangkapan layar. Penambahan kartu konteks dan instrumen menaikkan jumlah laporan pada hampir semua konfigurasi, terutama pada Qwen3-VL ZS (0,5 menjadi 1,4) dan Phi-4-multimodal ZS (4,8 menjadi 9,6).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/g_rerata_pelanggaran.png}
+\caption{Rata-rata jumlah pelanggaran yang dilaporkan per tangkapan layar pada data utama (75 tangkapan layar) untuk setiap model, varian, dan strategi}\label{fig:rerata}
+\end{figure}
+
+Gambar~\ref{fig:rerata} hanya menunjukkan jumlah laporan, belum menunjukkan pola laporannya. Indikator perilaku setiap konfigurasi disajikan pada Tabel~\ref{tab:perilaku}. Kolom ``$\ge$ 9 heuristik'' menghitung tangkapan layar yang dinilai melanggar sembilan atau sepuluh heuristik sekaligus. Kolom ``hanya H1 dan H8'' menghitung tangkapan layar yang keluarannya tepat berisi dua heuristik pada contoh \asing{few-shot}.
+
+\begingroup\small\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}p{1.9cm}p{2.6cm}c>{\centering}p{1.5cm}>{\centering}p{1.3cm}>{\centering}p{1.4cm}>{\centering}p{1.1cm}>{\centering\arraybackslash}p{1.3cm}@{}}
+\caption{Indikator perilaku keluaran dan waktu inferensi setiap konfigurasi pada data utama (dari 75 tangkapan layar)}\label{tab:perilaku}\\
+\toprule
+\textbf{Model} & \textbf{Varian} & \textbf{Strategi} & \textbf{Tanpa pelanggaran} & \textbf{$\ge$ 9 heuristik} & \textbf{Hanya H1 dan H8} & \textbf{Gagal urai} & \textbf{Detik per screen} \\
+\midrule
+\endfirsthead
+\multicolumn{8}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Model} & \textbf{Varian} & \textbf{Strategi} & \textbf{Tanpa pelanggaran} & \textbf{$\ge$ 9 heuristik} & \textbf{Hanya H1 dan H8} & \textbf{Gagal urai} & \textbf{Detik per screen} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Qwen3-VL & farias & ZS & 52 & 0 & 0 & 0 & 6,8 \\
+ & & FS & 11 & 0 & 11 & 0 & 21,9 \\
+ & & CoT & 5 & 0 & 11 & 0 & 33,9 \\
+ & farias\_instrumen & ZS & 41 & 0 & 2 & 0 & 25,6 \\
+ & & FS & 2 & 0 & 12 & 1 & 40,6 \\
+ & & CoT & 1 & 0 & 2 & 0 & 50,0 \\
+\midrule
+Gemma 3 & farias & ZS & 0 & 0 & 2 & 0 & 19,4 \\
+ & & FS & 0 & 0 & 3 & 0 & 20,5 \\
+ & & CoT & 1 & 0 & 2 & 1 & 24,8 \\
+ & farias\_instrumen & ZS & 0 & 0 & 0 & 0 & 30,8 \\
+ & & FS & 0 & 0 & 2 & 0 & 32,6 \\
+ & & CoT & 0 & 0 & 0 & 0 & 36,4 \\
+\midrule
+Phi-4-mm & farias & ZS & 0 & 17 & 0 & 0 & 51,5 \\
+ & & FS & 0 & 0 & 14 & 0 & 17,5 \\
+ & & CoT & 0 & 15 & 0 & 0 & 52,5 \\
+ & farias\_instrumen & ZS & 0 & 69 & 0 & 0 & 103,9 \\
+ & & FS & 0 & 0 & 69 & 0 & 27,2 \\
+ & & CoT & 0 & 65 & 0 & 0 & 102,4 \\
+\end{longtable}\endgroup
+
+Tabel~\ref{tab:perilaku} memperlihatkan tiga pola. Pertama, Phi-4-multimodal varian farias\_instrumen ZS dan CoT menandai sembilan atau sepuluh heuristik pada 69 dan 65 dari 75 tangkapan layar. Pemeriksaan keluaran mentah menunjukkan bahwa model menyalin butir daftar periksa instrumen lalu menyatakan setiap butir tidak terpenuhi. Kedua, Phi-4-multimodal varian farias\_instrumen FS menghasilkan tepat H1 dan H8 pada 69 dari 75 tangkapan layar, yaitu meniru contoh \asing{few-shot}. Ketiga, Gemma~3 melaporkan H8 pada 65 tangkapan layar varian farias ZS dan 63 tangkapan layar varian farias\_instrumen ZS, sehingga laporan H8 dari Gemma~3 hampir tidak membedakan tangkapan layar yang bermasalah dan yang tidak. Keluaran gagal urai sangat jarang, yaitu 2 dari 1.350 keluaran pada data utama dan 2 dari 1.188 keluaran pada data latih dan data uji pembanding. Kedua kegagalan terakhir terjadi pada Phi-4-multimodal varian farias\_instrumen CoT, satu karena tanda kutip yang salah dan satu karena pengulangan temuan yang sama hingga batas 2.048 token. Total waktu inferensi pada data utama adalah 3,7 jam untuk Qwen3-VL, 3,4 jam untuk Gemma~3, dan 7,4 jam untuk Phi-4-multimodal.
+
+\subsection{Kesepakatan antarmodel}\label{sec:hasil-antarmodel}
+
+Keragaman keputusan ketiga model diukur dengan Fleiss' kappa dan Cohen's kappa berpasangan pada data utama. Hasilnya disajikan pada Tabel~\ref{tab:antarmodel}.
+
+\begin{table}[H]
+\centering
+\caption{Kesepakatan antarmodel pada data utama (750 pasangan tangkapan layar--heuristik)}\label{tab:antarmodel}
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Varian} & \textbf{Strategi} & \textbf{$\kappa_F$} & \textbf{\makecell{$\kappa$ Qwen--\\Gemma}} & \textbf{\makecell{$\kappa$ Qwen--\\Phi}} & \textbf{\makecell{$\kappa$ Gemma--\\Phi}} & \textbf{\makecell{Ketiganya\\sama}} \\
+\midrule
+farias & ZS & $-$0,033 & 0,095 & 0,003 & 0,120 & 47,2\% \\
+farias & FS & 0,441 & 0,350 & 0,407 & 0,601 & 77,1\% \\
+farias & CoT & 0,045 & 0,287 & $-$0,037 & 0,063 & 38,0\% \\
+farias\_instrumen & ZS & $-$0,222 & 0,364 & 0,001 & $-$0,011 & 10,1\% \\
+farias\_instrumen & FS & 0,487 & 0,499 & 0,536 & 0,425 & 72,7\% \\
+farias\_instrumen & CoT & $-$0,119 & 0,401 & $-$0,012 & $-$0,018 & 16,1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pada strategi ZS dan CoT, Fleiss' kappa berada di sekitar nol atau negatif. Keputusan ketiga model pada strategi tersebut sangat beragam, terutama karena Phi-4-multimodal melaporkan jauh lebih banyak pelanggaran daripada dua model lainnya. Sebaliknya, strategi FS menghasilkan Fleiss' kappa 0,441 dan 0,487, tetapi kesepakatan ini sebagian besar berasal dari kecenderungan yang sama untuk meniru contoh H1 dan H8, bukan dari penilaian yang sama terhadap tangkapan layar. Kesepakatan berpasangan tertinggi di luar strategi FS terjadi antara Qwen3-VL dan Gemma~3 pada varian farias\_instrumen ($\kappa$ = 0,364 dan 0,401).
+
+\subsection{Kesepakatan antaranotator}\label{sec:hasil-anotator}
+
+Sebaran status yang diberikan setiap anotator ditunjukkan pada Gambar~\ref{fig:status}. Proporsi sel ``ada masalah'' sangat berbeda antaranotator, mulai dari 2\% (anotator E) hingga 38\% (anotator G). Proporsi sel TBD juga beragam, dari 8\% (anotator B) hingga 27\% (anotator A).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/g_status_anotator.png}
+\caption[Proporsi status yang diberikan setiap anotator pada data utama]{Proporsi status yang diberikan setiap anotator pada data utama. Angka di dalam batang adalah persentase sel; proporsi di bawah 6\% tidak diberi angka}\label{fig:status}
+\end{figure}
+
+Kesepakatan antaranotator untuk keputusan biner (``ada masalah'' atau tidak) disajikan pada Tabel~\ref{tab:kappa-anotator}. Seluruh pasangan berada pada kategori sangat lemah menurut Tabel~\ref{tab:landis}. Rerata kappa kelima pasangan adalah 0,059 dengan selang kepercayaan 95\% [0,013; 0,110]. Pasangan inti batch~2, yang merupakan pasangan dengan jumlah temuan terbanyak, hanya sepakat pada 17 sel dari 96 dan 43 sel yang masing-masing mereka tandai.
+
+\begin{table}[H]
+\centering
+\caption{Kesepakatan antaranotator pada keputusan biner}\label{tab:kappa-anotator}
+\small
+\begin{tabular}{@{}cllcccc@{}}
+\toprule
+\textbf{Batch} & \textbf{Pasangan} & \textbf{Peran} & \textbf{Sel} & \textbf{``Ada'' (1 / 2)} & \textbf{Sama-sama ``ada''} & \textbf{$\kappa$} \\
+\midrule
+1 & A -- B & Inti & 250 & 25 / 11 & 2 & 0,053 \\
+1 & A -- I & Tambahan & 200 & -- & -- & 0,128 \\
+1 & B -- I & Tambahan & 200 & -- & -- & 0,096 \\
+2 & G -- D & Inti & 250 & 96 / 43 & 17 & 0,009 \\
+3 & H -- E & Inti (sementara) & 250 & 46 / 4 & 1 & 0,011 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kesepakatan pasangan inti juga dihitung per heuristik dengan menggabungkan ketiga batch. Hasilnya disajikan pada Tabel~\ref{tab:kappa-heuristik}. Kesepakatan tertinggi terdapat pada H7 ($\kappa$ = 0,254) dan H1 ($\kappa$ = 0,164), sedangkan enam heuristik memiliki kappa di sekitar nol atau negatif. Status TBD terkonsentrasi pada H9 (70 dan 67 sel dari 75) dan H3 (25 dan 39 sel), sesuai dengan sifat kedua heuristik yang sering memerlukan interaksi untuk dinilai.
+
+\begin{table}[H]
+\centering
+\caption{Kesepakatan pasangan anotator inti per heuristik (75 sel per heuristik)}\label{tab:kappa-heuristik}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+& \textbf{H1} & \textbf{H2} & \textbf{H3} & \textbf{H4} & \textbf{H5} & \textbf{H6} & \textbf{H7} & \textbf{H8} & \textbf{H9} & \textbf{H10} \\
+\midrule
+``Ada'' anotator 1 & 14 & 31 & 7 & 33 & 9 & 17 & 11 & 27 & 1 & 17 \\
+``Ada'' anotator 2 & 12 & 8 & 1 & 5 & 2 & 0 & 11 & 9 & 1 & 9 \\
+Sama-sama ``ada'' & 4 & 4 & 0 & 4 & 0 & 0 & 4 & 3 & 0 & 1 \\
+$\kappa$ & 0,164 & 0,043 & $-$0,024 & 0,107 & $-$0,046 & 0,000 & 0,254 & $-$0,016 & $-$0,014 & $-$0,095 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Dari 750 sel pasangan inti, 185 sel (32 pada batch~1, 105 pada batch~2, dan 48 pada batch~3) memiliki status yang berbeda, yaitu satu anotator menandai ``ada masalah'' sedangkan anotator lain tidak. Sel-sel inilah yang memerlukan adjudikasi. Contoh temuan anotator yang disajikan untuk adjudikasi ditunjukkan pada Gambar~\ref{fig:temuan}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/g_contoh_temuan.png}
+\caption[Contoh temuan anotator H pada tangkapan layar s068]{Contoh temuan anotator H pada tangkapan layar s068 beserta kotak pembatas, nomor temuan, heuristik, dan tingkat keparahan. Tangkapan layar ini diambil setelah halaman di-\textit{scroll} sehingga judul halaman tidak tampak}\label{fig:temuan}
+\end{figure}
+
+Gambar~\ref{fig:temuan} juga memperlihatkan salah satu sumber perbedaan antaranotator. Temuan nomor 2 menyatakan bahwa halaman tidak memiliki judul, padahal tangkapan layar diambil setelah halaman di-\asing{scroll} sehingga judul berada di luar area tangkapan. Temuan nomor 1 dan 3 menyatakan masalah yang sama, yaitu ikon tautan PDF yang tidak konsisten, tetapi dimasukkan ke H1 dan H4. Variasi seperti ini, yakni temuan yang bergantung pada cara pengambilan gambar dan pemetaan satu masalah ke heuristik yang berbeda, menjelaskan sebagian rendahnya kesepakatan.
+
+\subsection{Model sebagai evaluator tambahan}\label{sec:hasil-evaluator}
+
+Rerata kappa setiap konfigurasi terhadap masing-masing anotator dibandingkan dengan rerata kappa antaranotator pada Gambar~\ref{fig:evaluator}. Daerah abu-abu menunjukkan selang kepercayaan 95\% kesepakatan antaranotator.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/g_model_sebagai_evaluator.png}
+\caption[Rerata Cohen's kappa setiap konfigurasi terhadap tiap anotator dibandingkan dengan kesepakatan antaranotator]{Rerata Cohen's kappa setiap konfigurasi terhadap tiap anotator dibandingkan dengan rerata kesepakatan antaranotator. Daerah abu-abu adalah selang kepercayaan 95\% kesepakatan antaranotator}\label{fig:evaluator}
+\end{figure}
+
+Konfigurasi dengan kesepakatan tertinggi adalah Phi-4-multimodal varian farias\_instrumen FS ($\bar{\kappa}_c$ = 0,078) dan Qwen3-VL varian farias\_instrumen CoT ($\bar{\kappa}_c$ = 0,067). Selisihnya terhadap kesepakatan antaranotator adalah $\Delta$ = +0,019 dengan selang kepercayaan [$-$0,051; 0,090] dan $\Delta$ = +0,007 dengan selang kepercayaan [$-$0,069; 0,083]. Kedua selang memuat nol sehingga kedua konfigurasi tidak berbeda nyata dari seorang anotator tambahan. Sebanyak 22 dari 24 penilai (18 konfigurasi tunggal dan 6 konfigurasi \asing{voting}) memiliki rerata kappa di bawah rerata antaranotator. Tiga konfigurasi Phi-4-multimodal yang melaporkan hampir semua heuristik, yaitu varian farias CoT, farias\_instrumen ZS, dan farias\_instrumen CoT, bahkan berada nyata di bawah kesepakatan antaranotator karena selang kepercayaan $\Delta$-nya seluruhnya negatif.
+
+Kesepakatan model juga berbeda menurut anotator. Qwen3-VL varian farias\_instrumen CoT memiliki $\kappa$ = 0,357 terhadap anotator G, lebih tinggi daripada kesepakatan pasangan manusia mana pun, tetapi $\kappa$ = 0,033 terhadap anotator D yang menilai batch yang sama dan $\kappa$ = $-$0,086 terhadap anotator A. Rincian kappa setiap konfigurasi terhadap setiap anotator disajikan pada Lampiran~G.
+
+\subsection{\textit{Thoroughness} dan \textit{validity} per heuristik}\label{sec:hasil-thoroughness}
+
+\asing{Thoroughness} dan \asing{validity} Qwen3-VL varian farias\_instrumen CoT, yaitu konfigurasi tunggal dengan kappa tertinggi terhadap label gabungan, ditunjukkan pada Gambar~\ref{fig:thoroughness}. Angka di bawah sumbu menunjukkan jumlah masalah yang ditemukan model dan anotator dibandingkan dengan jumlah masalah pada label gabungan.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/g_thoroughness_validity.png}
+\caption[\textit{Thoroughness} dan \textit{validity} konfigurasi tunggal terbaik per heuristik]{\textit{Thoroughness} dan \textit{validity} Qwen3-VL varian farias\_instrumen CoT per heuristik terhadap gabungan temuan pasangan anotator inti. Tanda strip berarti model tidak pernah melaporkan heuristik tersebut}\label{fig:thoroughness}
+\end{figure}
+
+Secara keseluruhan, konfigurasi ini memiliki \asing{thoroughness} 0,434 dan \asing{validity} 0,418. Kekuatannya terletak pada H8 dan H1, dengan \asing{thoroughness} 0,879 (29 dari 33) dan 0,818 (18 dari 22). \asing{Validity} pada H1 dan H6 rendah (0,321 dan 0,275) karena model melaporkan kedua heuristik tersebut jauh lebih sering daripada anotator. Titik buta yang paling jelas adalah H7 dan H10. Model tidak pernah melaporkan H7, padahal anotator menandai 18 masalah H7, dan hanya menemukan 2 dari 25 masalah H10. Pola titik buta ini juga terlihat pada konfigurasi lain: Gemma~3 varian farias ZS, misalnya, tidak pernah melaporkan H2, H3, H5, H7, dan H9.
+
+\subsection{Agregator pada data utama dan sensitivitas aturan label}\label{sec:hasil-agregator}
+
+Ringkasan kinerja pada data utama untuk keempat aturan label disajikan pada Tabel~\ref{tab:sensitivitas}. Konfigurasi terbaik dan \asing{voting} terbaik pada tabel tersebut dipilih setelah melihat hasil pada data uji sehingga nilainya optimistis. Agregator tidak memiliki masalah ini karena seluruh pilihannya dibuat di dalam validasi silang.
+
+\begin{table}[H]
+\centering
+\caption{Kinerja pada data utama menurut aturan pembentukan label (Cohen's $\kappa$ dan selang kepercayaan 95\%)}\label{tab:sensitivitas}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{2.7cm}ccXXc@{}}
+\toprule
+\textbf{Aturan label} & \textbf{\makecell{Sel\\(positif)}} & \textbf{\makecell{Median\\18 konfi-\\gurasi}} & \textbf{\makecell{Konfigurasi\\terbaik}} & \textbf{\makecell{Agregator\\(\textit{tuning}\\bersarang)}} & \textbf{\makecell{AUC\\agre-\\gator}} \\
+\midrule
+Gabungan, TBD dikeluarkan & 562 (205) & 0,058 & 0,139 [0,049; 0,228] & $-$0,024 [$-$0,109; 0,065] & 0,553 \\
+Gabungan, TBD = 0 & 750 (205) & 0,082 & 0,204 [0,120; 0,285] & 0,232 [0,161; 0,297] & 0,657 \\
+Irisan & 661 (20) & 0,001 & 0,039 [0,002; 0,080] & $-$0,016 [$-$0,023; $-$0,006] & 0,266 \\
+Satu anotator paling berpengalaman & 750 (167) & 0,076 & 0,179 [0,105; 0,254] & 0,181 [0,093; 0,273] & 0,656 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tabel~\ref{tab:sensitivitas} menunjukkan bahwa peringkat metode berubah menurut aturan label. Pada aturan gabungan dengan TBD = 0, agregator mencapai $\kappa$ = 0,232, F1 = 0,472, \asing{thoroughness} 0,551, dan \asing{validity} 0,412, sedikit di atas konfigurasi tunggal terbaik ($\kappa$ = 0,204). Pada aturan satu anotator paling berpengalaman, agregator setara dengan konfigurasi tunggal terbaik ($\kappa$ = 0,181 dan 0,179). Pada kedua aturan tersebut, selang kepercayaan agregator dan konfigurasi terbaik tumpang tindih secara substansial. Sebaliknya, pada aturan gabungan dengan TBD dikeluarkan, agregator gagal ($\kappa$ = $-$0,024), sedangkan konfigurasi terbaik masih mencapai $\kappa$ = 0,139. Aturan irisan hanya menghasilkan 20 sel positif dari 661 sehingga tidak layak digunakan sebagai acuan. Untuk metode yang sama, kappa agregator berubah hingga 0,256 antaraturan label (dari $-$0,024 menjadi 0,232), sedangkan selisih antara agregator, konfigurasi terbaik, dan \asing{voting} terbaik pada aturan yang sama paling besar 0,163.
+
+Kontribusi penyetelan terhadap agregator disajikan pada Tabel~\ref{tab:tuning}. Tanpa penyetelan (E3a), agregator memakai 18 fitur biner, $C$ = 1, dan ambang 0,5, dengan tiga kebijakan data eksternal yang tetap.
+
+\begin{table}[H]
+\centering
+\caption{Agregator tanpa penyetelan (E3a) dan dengan penyetelan bersarang (E3b) pada data utama}\label{tab:tuning}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright}p{2.4cm}>{\raggedright}p{4.3cm}ccccc@{}}
+\toprule
+\textbf{Aturan label} & \textbf{Agregator} & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{$\kappa$} & \textbf{AUC} \\
+\midrule
+Gabungan, TBD = 0 & E3a, tanpa data eksternal & 0,273 & 0,073 & 0,115 & 0,000 & 0,535 \\
+ & E3a, + positif eksternal & 0,364 & 0,327 & 0,344 & 0,116 & 0,550 \\
+ & E3a, + eksternal (tidak diketahui = 0) & 0,333 & 0,088 & 0,139 & 0,028 & 0,569 \\
+ & E3b, tuning bersarang & 0,412 & 0,551 & 0,472 & 0,232 & 0,657 \\
+\midrule
+Gabungan, TBD dikeluarkan & E3a, tanpa data eksternal & 0,411 & 0,180 & 0,251 & 0,036 & 0,505 \\
+ & E3a, + positif eksternal & 0,373 & 0,517 & 0,434 & 0,017 & 0,529 \\
+ & E3a, + eksternal (tidak diketahui = 0) & 0,431 & 0,137 & 0,207 & 0,039 & 0,549 \\
+ & E3b, tuning bersarang & 0,347 & 0,288 & 0,315 & $-$0,024 & 0,553 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pada aturan TBD = 0, penyetelan menaikkan kappa dari paling tinggi 0,116 menjadi 0,232. Kenaikan terbesar berasal dari ambang: kelima lipatan luar memilih ambang 0,22--0,37, jauh di bawah 0,5, karena prevalensi masalah hanya 0,273. Seluruh lipatan juga memilih indikator heuristik, dan empat dari lima lipatan memilih set fitur terlengkap. Kebijakan data eksternal yang terpilih tidak konsisten: tiga lipatan memilih tanpa data eksternal dan dua lipatan memilih data eksternal dengan sel ``tidak diketahui'' sebagai negatif. Pada aturan TBD dikeluarkan, pilihan antarlipatan bahkan lebih beragam, dengan ambang 0,33--0,65 dan ketiga kebijakan data eksternal muncul. Ketidakstabilan pilihan ini konsisten dengan rendahnya kappa agregator pada aturan tersebut.
+
+\subsection{Perbandingan dengan Farias et al. (2026)}\label{sec:hasil-farias}
+
+Kinerja setiap konfigurasi tunggal dan \asing{voting} pada data uji pembanding ditunjukkan pada Gambar~\ref{fig:farias}, bersama hasil LLM \asing{proprietary} yang dilaporkan Farias et al. (2026). Perhitungan ulang dari keputusan per antarmuka menghasilkan nilai yang sama persis dengan yang dilaporkan, sehingga perbandingan dilakukan pada unit analisis yang identik.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/g_farias12.png}
+\caption[F1-\textit{score} dan Cohen's kappa seluruh konfigurasi dan LLM \textit{proprietary} Farias et al. (2026) pada data uji pembanding]{F1-\textit{score} dan Cohen's kappa 18 konfigurasi tunggal, 6 konfigurasi \textit{voting}, dan LLM \textit{proprietary} Farias et al. (2026) pada data uji pembanding (120 pasangan). Tanda bintang menandai konfigurasi yang kappanya terutama berasal dari peniruan contoh \textit{few-shot}}\label{fig:farias}
+\end{figure}
+
+Belum ada konfigurasi model kecil yang melampaui LLM \asing{proprietary} Farias et al. (2026). F1-\asing{score} LLM tersebut adalah 0,447--0,510, sedangkan F1 tertinggi model kecil dicapai Phi-4-multimodal varian farias\_instrumen ZS (0,468) dan varian farias CoT (0,460). Kedua konfigurasi ini mencapai \asing{recall} 0,703, tetapi kappanya hanya 0,097 dan 0,078 karena keduanya melaporkan sangat banyak pelanggaran. Kappa tertinggi, yaitu 0,219 dengan selang kepercayaan [0,024; 0,423], dicapai Phi-4-multimodal varian farias FS. Nilai ini tidak dapat ditafsirkan sebagai kemampuan model karena konfigurasi tersebut menandai H8 pada seluruh 12 antarmuka, sesuai contoh \asing{few-shot}, sedangkan pakar menandai H8 pada 7 antarmuka. Qwen3-VL varian farias ZS hanya melaporkan 3 pelanggaran dari 120 pasangan sehingga F1-nya 0. Rincian seluruh konfigurasi disajikan pada Lampiran~F.
+
+Kinerja agregator pada data uji pembanding disajikan pada Tabel~\ref{tab:agregator-farias}. Agregator E2 dilatih hanya pada data latih eksternal, sedangkan agregator E3 final disetel dan dilatih pada seluruh data utama.
+
+\begin{table}[H]
+\centering
+\caption{Kinerja agregator pada data uji pembanding dibandingkan dengan LLM \textit{proprietary} Farias et al. (2026)}\label{tab:agregator-farias}
+\small
+\begin{tabularx}{\textwidth}{@{}Xccccc@{}}
+\toprule
+\textbf{Metode} & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{$\kappa$ [CI 95\%]} & \textbf{AUC} \\
+\midrule
+LLM Farias et al., ZS (dilaporkan) & 0,348 & 0,622 & 0,447 & 0,085 [$-$0,036; 0,205] & -- \\
+LLM Farias et al., FS (dilaporkan) & 0,400 & 0,703 & 0,510 & 0,192 [0,022; 0,333] & -- \\
+LLM Farias et al., CoT (dilaporkan) & 0,350 & 0,757 & 0,479 & 0,099 [0,006; 0,179] & -- \\
+\midrule
+E2a: latih data eksternal, tanpa penyetelan & 0,462 & 0,162 & 0,240 & 0,095 [$-$0,035; 0,208] & 0,557 \\
+E2b: latih data eksternal, dengan penyetelan & 0,382 & 0,351 & 0,366 & 0,101 [$-$0,047; 0,234] & 0,580 \\
+E3 final, label gabungan TBD = 0 & 0,333 & 0,459 & 0,386 & 0,045 [$-$0,101; 0,184] & 0,563 \\
+E3 final, label gabungan TBD dikeluarkan & 0,353 & 0,486 & 0,409 & 0,080 [$-$0,026; 0,178] & 0,634 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Agregator E2b memilih set fitur terlengkap, indikator heuristik, $C$ = 0,1, dan ambang 0,31. Kappa validasi silang dalamnya pada data latih eksternal mencapai 0,305, tetapi turun menjadi 0,101 pada data uji pembanding. Penurunan ini menunjukkan bahwa agregator belajar meniru label eksternal yang tidak lengkap, bukan label pakar. Agregator E3 final juga belum mengungguli LLM \asing{proprietary}. Seluruh selang kepercayaan pada Tabel~\ref{tab:agregator-farias} lebar dan saling tumpang tindih, karena data uji pembanding hanya terdiri atas 12 antarmuka.
+
+\subsection{Bobot agregator}\label{sec:hasil-bobot}
+
+Bobot agregator E3 final pada aturan TBD = 0 memperlihatkan konfigurasi yang paling dipercaya. Lima bobot positif terbesar dimiliki konfigurasi Qwen3-VL varian farias FS (0,470), Qwen3-VL varian farias\_instrumen CoT (0,441), Qwen3-VL varian farias\_instrumen ZS (0,375), Phi-4-multimodal varian farias\_instrumen ZS (0,341), dan Qwen3-VL varian farias\_instrumen FS (0,334). Bobot negatif terbesar dimiliki Phi-4-multimodal varian farias FS ($-$0,330), yaitu konfigurasi yang paling sering meniru contoh \asing{few-shot}. Indikator heuristik menerima bobot $+$1,018 untuk H2 dan $-$1,485 untuk H9, yang mencerminkan prevalensi kedua heuristik pada label gabungan (35 dan 2 sel positif). Dengan demikian, agregator belajar mengandalkan Qwen3-VL, mengabaikan peniruan contoh, dan menyesuaikan diri dengan prevalensi setiap heuristik.
+
+\section{Pembahasan}\label{sec:pembahasan}
+
+\subsection{Reliabilitas label sebagai batas atas kinerja}\label{sec:bahas-label}
+
+Kesepakatan antaranotator pada penelitian ini hampir setara kebetulan (rerata $\kappa$ = 0,059). Hasil ini konsisten dengan \asing{evaluator effect} yang dilaporkan Hertzum dan Jacobsen (2001) dan dengan temuan Nielsen (1992) bahwa setiap evaluator hanya menemukan sebagian masalah. Beberapa faktor dalam penelitian ini kemungkinan memperbesar efek tersebut. Faktor pertama adalah perbedaan pengalaman dan ambang pelaporan antaranotator, misalnya anotator G menandai 96 sel sedangkan anotator D menandai 43 sel pada batch yang sama. Faktor kedua adalah tangkapan layar setelah \asing{scroll} yang menyembunyikan bagian atas halaman. Faktor ketiga adalah satu masalah yang dimasukkan ke heuristik berbeda oleh anotator yang berbeda, bahkan oleh anotator yang sama (Gambar~\ref{fig:temuan}).
+
+Kesepakatan yang rendah memiliki konsekuensi langsung bagi penafsiran kinerja model. Apabila dua anotator manusia hanya sepakat pada tingkat $\kappa$ sekitar 0,06, kesepakatan model dengan seorang anotator tidak dapat diharapkan jauh lebih tinggi. Karena itu, temuan bahwa konfigurasi terbaik tidak berbeda nyata dari seorang anotator tambahan (Subbab~\ref{sec:hasil-evaluator}) merupakan hasil yang bermakna, meskipun nilai kappanya kecil. Temuan ini juga menjelaskan mengapa kappa yang dilaporkan Farias et al. (2026), yaitu 0,085--0,192, tergolong sangat lemah: acuan pakar tunggal pun tidak terbebas dari variasi antarevaluator.
+
+\subsection{Perilaku model dan pengaruh \textit{prompt}}\label{sec:bahas-prompt}
+
+Ketiga model menunjukkan perilaku yang sangat berbeda terhadap \asing{prompt} yang identik. Qwen3-VL cenderung berhati-hati dan sering tidak melaporkan pelanggaran pada strategi ZS. Gemma~3 melaporkan H8 pada hampir setiap tangkapan layar. Phi-4-multimodal melaporkan hampir seluruh heuristik ketika menerima instrumen dan meniru contoh ketika menerima strategi FS. Perbedaan ini menunjukkan bahwa model berukuran kecil belum menafsirkan \asing{prompt} evaluasi heuristik secara seragam, sehingga hasil satu model tidak dapat digeneralisasi ke model lain meskipun ukurannya setara.
+
+Penambahan kartu konteks dan instrumen menaikkan jumlah laporan pada hampir semua konfigurasi (Gambar~\ref{fig:rerata}). Pada Qwen3-VL, kenaikan ini disertai kenaikan kesepakatan dengan anotator, sehingga konfigurasi varian farias\_instrumen CoT menjadi konfigurasi tunggal terbaik pada tiga dari empat aturan label. Pada Phi-4-multimodal, instrumen justru membuat model menegasikan seluruh butir daftar periksa sehingga kesepakatannya turun ke sekitar nol. Hasil ini menunjukkan bahwa informasi yang setara dengan informasi anotator tidak otomatis menghasilkan keputusan yang lebih baik; manfaatnya bergantung pada kemampuan model mengikuti instruksi yang panjang.
+
+Strategi FS memperlihatkan risiko contoh yang ditiru secara berlebihan. Contoh \asing{few-shot} Farias et al. (2026) hanya berisi H1 dan H8, dan Phi-4-multimodal menghasilkan tepat kedua heuristik tersebut pada 69 dari 75 tangkapan layar varian farias\_instrumen. Peniruan ini juga menaikkan kesepakatan antarmodel pada strategi FS (Tabel~\ref{tab:antarmodel}), sehingga kesepakatan yang tinggi di sini menandakan kesalahan yang berkorelasi, bukan keputusan yang benar. Temuan ini sejalan dengan Liu et al. (2022) yang menunjukkan bahwa efektivitas \asing{in-context learning} sangat bergantung pada pemilihan contoh.
+
+\subsection{Nilai tambah konsensus dan agregator}\label{sec:bahas-konsensus}
+
+\asing{Voting} mayoritas tidak memberikan peningkatan yang berarti. Pada data utama dengan aturan TBD = 0, \asing{voting} terbaik mencapai $\kappa$ = 0,148, di bawah konfigurasi tunggal terbaik ($\kappa$ = 0,204). Hasil ini dapat dijelaskan dengan syarat \asing{ensemble} pada Subbab~\ref{sec:konsensus}. \asing{Voting} hanya bermanfaat apabila anggota memiliki akurasi yang sebanding dan kesalahan yang tidak berkorelasi (Dietterich, 2000; Kuncheva dan Whitaker, 2003). Pada strategi ZS dan CoT, kinerja ketiga model sangat timpang, sedangkan pada strategi FS kesalahannya berkorelasi akibat peniruan contoh. Temuan ini serupa dengan Trad dan Chehab (2025) yang melaporkan bahwa \asing{voting} antar-LLM hanya bermanfaat ketika kinerja anggotanya sebanding.
+
+Agregator regresi logistik mengatasi sebagian masalah tersebut dengan mempelajari bobot setiap konfigurasi. Bobot yang dipelajari masuk akal secara substantif (Subbab~\ref{sec:hasil-bobot}): konfigurasi Qwen3-VL mendapat bobot terbesar, konfigurasi yang meniru contoh mendapat bobot negatif, dan prevalensi setiap heuristik diperhitungkan. Meskipun demikian, keunggulan agregator atas konfigurasi tunggal terbaik kecil dan tidak konsisten antaraturan label. Selain itu, konfigurasi tunggal terbaik pada Tabel~\ref{tab:sensitivitas} dipilih setelah melihat hasil uji, sedangkan agregator tidak. Agregator memberikan cara memilih dan menggabungkan konfigurasi tanpa melihat data uji, tetapi tidak dapat menciptakan sinyal untuk heuristik yang menjadi titik buta seluruh model, seperti H7 dan H10.
+
+Data latih eksternal memberikan manfaat yang terbatas. Agregator yang hanya dilatih pada data eksternal (E2) mencapai kappa validasi silang 0,305 pada data eksternal, tetapi hanya 0,101 pada data uji pembanding. Pada validasi silang bersarang data utama, data eksternal hanya dipilih pada sebagian lipatan. Hal ini konsisten dengan analisis data positif dan tak berlabel (Elkan dan Noto, 2008): label yang tidak lengkap dan tidak dipilih secara acak membuat agregator mempelajari pola kelengkapan label, bukan pola masalah \asing{usability}.
+
+\subsection{Perbandingan dengan penelitian terdahulu}\label{sec:bahas-terdahulu}
+
+Pada data uji pembanding, model kecil belum menyamai LLM \asing{proprietary} Farias et al. (2026), baik secara tunggal, melalui \asing{voting}, maupun melalui agregator. Selisihnya terutama tampak pada F1: LLM \asing{proprietary} mencapai 0,447--0,510 dengan \asing{recall} di atas 0,62, sedangkan model kecil yang mencapai \asing{recall} setara melakukannya dengan melaporkan hampir seluruh heuristik. Meskipun demikian, kappa LLM \asing{proprietary} sendiri sangat lemah, dan selang kepercayaannya tumpang tindih dengan sebagian konfigurasi model kecil. Dengan hanya 12 antarmuka, data uji pembanding tidak cukup untuk menyatakan perbedaan yang nyata.
+
+Titik buta model pada H7 dan H10 serupa dengan temuan Guerino et al. (2025) bahwa GPT-4o lebih lemah pada aspek kontrol, fleksibilitas, dan efisiensi pengguna. \asing{Thoroughness} konfigurasi terbaik pada penelitian ini, yaitu 0,434 terhadap gabungan temuan dua anotator, berada di antara 21,2\% yang dilaporkan Guerino et al. (2025) dan 73--77\% yang dilaporkan Zhong et al. (2025). Perbedaan angka antarpenelitian tersebut tidak dapat dibandingkan secara langsung karena definisi masalah nyata, jumlah evaluator, dan unit analisisnya berbeda. Temuan penelitian ini justru menunjukkan bahwa pilihan-pilihan tersebut dapat mengubah kesimpulan secara substansial, sebagaimana diperlihatkan oleh analisis sensitivitas aturan label.
+
+\subsection{Ancaman validitas}\label{sec:ancaman}
+
+Ancaman validitas penelitian ini dan langkah mitigasinya dirangkum pada Tabel~\ref{tab:ancaman}.
+
+\begin{longtable}{@{}p{2.0cm}p{5.5cm}p{5.6cm}@{}}
+\caption{Ancaman validitas dan mitigasinya}\label{tab:ancaman}\\
+\toprule
+\textbf{Jenis} & \textbf{Ancaman} & \textbf{Mitigasi atau status} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Jenis} & \textbf{Ancaman} & \textbf{Mitigasi atau status} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Konstruk & Label acuan sementara memiliki reliabilitas sangat rendah & Empat aturan label dibandingkan; model juga dinilai sebagai evaluator tambahan; adjudikasi 185 sel direncanakan \\
+Konstruk & Batch~3 dinilai pasangan \asing{mid-level} dan \asing{junior} & Dinyatakan sebagai sementara; diganti anotator \asing{senior} F setelah selesai \\
+Konstruk & Tangkapan layar setelah \asing{scroll} menyembunyikan konteks halaman & Cara pengambilan dicatat pada kartu konteks; dampaknya dibahas secara kualitatif \\
+Internal & Hiperparameter disetel pada data yang sama dengan data uji & Validasi silang bersarang per situs; uji dengan label acak menghasilkan kappa sekitar nol \\
+Internal & Konfigurasi terbaik dipilih setelah melihat hasil & Ditandai sebagai optimistis; agregator dipakai sebagai pembanding yang tidak bias \\
+Internal & Presisi numerik tidak seragam antarmodel (FP16 dan BF16) & Dicatat; tidak diuji secara terpisah \\
+Kesimpulan & Data uji pembanding hanya 12 antarmuka & Selang kepercayaan \asing{bootstrap} berkelompok dilaporkan untuk setiap metrik \\
+Kesimpulan & Kelompok situs TreasuryDirect mencakup sepertiga data utama & Validasi silang per situs mencegah kebocoran, tetapi satu lipatan didominasi situs ini \\
+Eksternal & Data utama hanya mencakup 12 kelompok situs dan antarmuka desktop berbahasa Inggris & Generalisasi dibatasi pada kondisi tersebut \\
+Eksternal & \asing{Prompt} Farias et al. (2026) diterjemahkan ke bahasa Inggris & Terjemahan disimpan sebagai versi \kode{farias-en-v1.0}; hasil LLM \asing{proprietary} tetap berasal dari \asing{prompt} aslinya \\
+\end{longtable}

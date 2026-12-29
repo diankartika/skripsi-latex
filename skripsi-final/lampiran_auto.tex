@@ -1,0 +1,471 @@
+\lampiran{A}{Teks \textit{Prompt} yang Digunakan}
+Lampiran ini memuat teks \asing{prompt} versi \kode{farias-en-v1.0}, yaitu terjemahan bahasa Inggris dari \asing{prompt} Farias et al. (2026). Teks diberikan apa adanya karena perubahan satu kata pun dapat mengubah keluaran model. Susunan pesan pengguna untuk setiap strategi dijelaskan pada Tabel~\ref{tab:prompt}.
+
+\subsection*{A.1 Pesan sistem}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,numbers=none,xleftmargin=0pt]
+You are a usability evaluation specialist with expertise in Nielsen's 10 Heuristics.
+Your task is to analyze digital interfaces and identify heuristic violations based on the content provided.
+FUNDAMENTAL RESTRICTION: Analyze exclusively what is visible and confirmed on the static screen provided.
+Do not infer, assume or speculate about behaviors that would occur after user interactions, such as clicks, typing, hover or navigation.
+Examples of what must NOT be evaluated: (1) how a form field behaves after the user starts typing; (2) whether a placeholder disappears when clicking on an input; (3) whether a menu expands on mouse hover; (4) whether an error message appears after form submission; (5) whether there is loading feedback after a button click.
+A violation should only be reported if the problem is directly observable in the static image, without depending on any interaction or later state of the interface.
+When in doubt about whether a violation depends on dynamic interaction, omit it.
+Do not evaluate or comment on the interface language — language is not an analysis criterion.
+Return only the JSON array, with no comments outside the JSON.
+\end{Verbatim}
+\subsection*{A.2 Tugas dan daftar heuristik (semua strategi)}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,numbers=none,xleftmargin=0pt]
+Perform a heuristic evaluation of the interface below based on Nielsen's 10 Heuristics.
+
+## Reference heuristics:
+H1 — Visibility of system status: The design should always keep users informed about what is going on, through appropriate feedback within a reasonable time.
+H2 — Match with the real world: The design should speak the users' language, with words and concepts familiar to them, following real-world conventions.
+H3 — User control and freedom: Users need a clearly marked emergency exit to leave unwanted actions.
+H4 — Consistency and standards: Users should not have to wonder whether different words, situations or actions mean the same thing.
+H5 — Error prevention: The best design prevents problems from occurring by eliminating error-prone conditions.
+H6 — Recognition rather than recall: Minimize memory load by making elements, actions and options visible.
+H7 — Flexibility and efficiency of use: Shortcuts allow experienced users to speed up the interaction, serving different user profiles.
+H8 — Aesthetic and minimalist design: Interfaces should not contain irrelevant information that competes with relevant content.
+H9 — Error recognition and recovery: Error messages should be in plain language, indicate the problem and suggest a solution.
+H10 — Help and documentation: The system should provide accessible documentation to help users complete their tasks.
+\end{Verbatim}
+\subsection*{A.3 Contoh \textit{few-shot} (strategi FS)}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,numbers=none,xleftmargin=0pt]
+## Example of a heuristic evaluation:
+
+Interface analyzed: product listing page in an e-commerce site.
+
+Expected output:
+[
+  {
+    "violated_heuristic": "H1 — Visibility of system status",
+    "interface_element": "Results loading bar",
+    "justification": "There is no visual indicator that the products are being loaded, leaving the user without feedback during the wait.",
+    "improvement_suggestion": "Add a spinner or progress bar while the search results are loading.",
+    "severity": 2
+  },
+  {
+    "violated_heuristic": "H8 — Aesthetic and minimalist design",
+    "interface_element": "Filter sidebar",
+    "justification": "The sidebar displays more than 20 filter options at the same time, visually overloading the user with rarely used information.",
+    "improvement_suggestion": "Collapse less-used filters into expandable groups, showing only the most relevant ones by default.",
+    "severity": 2
+  }
+]
+\end{Verbatim}
+\subsection*{A.4 Instruksi penalaran bertahap (strategi CoT)}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,numbers=none,xleftmargin=0pt]
+## Step-by-step reasoning instruction:
+Before producing the final output, reason internally following these steps:
+  1. Identify the visible elements of the interface (menus, buttons, forms, texts, images, etc.).
+  2. For each element, relate possible violations to Nielsen's heuristics.
+  3. For each identified violation, formulate the justification and the improvement suggestion.
+After completing this reasoning, produce ONLY the final JSON array, without including the intermediate steps in the response.
+\end{Verbatim}
+\subsection*{A.5 Format keluaran (semua strategi)}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,numbers=none,xleftmargin=0pt]
+## Output format:
+Return ONLY a valid JSON array, with no additional text, no markdown, no code blocks.
+Each item must follow exactly this structure:
+[
+  {
+    "violated_heuristic": "H[n] — [name]",
+    "interface_element": "[description of the element]",
+    "justification": "[explanation of the violation]",
+    "improvement_suggestion": "[correction guidance]",
+    "severity": [0 to 4]
+  }
+]
+Severity: 0 = cosmetic, 1 = minor, 2 = moderate, 3 = serious, 4 = critical.
+List only heuristics with identified violations.
+\end{Verbatim}
+\subsection*{A.6 Tambahan pada varian farias\_instrumen}
+Pada varian farias\_instrumen, kartu konteks dan instrumen berikut disisipkan setelah daftar heuristik. Isinya adalah terjemahan bahasa Inggris dari aturan dan instrumen yang dibaca anotator (Lampiran~B), tanpa contoh temuan.
+\begin{Verbatim}[breaklines=true,breakanywhere=true,numbers=none,xleftmargin=0pt]
+Context card (same information the human annotators saw):
+- Page: <judul>
+- Description: <deskripsi>
+- Intended users: <target pengguna>
+- User goal: <tujuan pengguna>
+- Capture settings: <pengaturan pengambilan>
+\end{Verbatim}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,numbers=none,xleftmargin=0pt]
+Evaluation rules:
+- Judge only what is visible in the screenshot. Do not guess what happens after a click or other interaction.
+- Judge the screen exactly as shown, including any pop-up that is currently open.
+- The interface language and currency stated in the context card are capture settings, not problems.
+- Personal taste (disliking a colour, an old-fashioned style) is not a problem.
+- Parts of the screenshot that belong to the browser (address bar, extension icons, link preview in a corner) are not part of the website and must not be judged.
+
+Heuristics:
+
+H1 - Visibility of system status
+Question: From this screen, can the user tell where they are and which options are currently active?
+Check:
+- Is the menu item or tab currently open marked (underline, colour, bold)?
+- Do active choices (language, filter, service type) look different from the others?
+- In a multi-step process, is the current step visible?
+Note: Not assessable if what must be judged only appears after an action, e.g. a loading animation or a 'saved' notification.
+
+H2 - Match between system and the real world
+Question: Are the words, icons and formats on this screen easy for ordinary people to understand?
+Check:
+- Are there technical terms, abbreviations or codes that confuse lay users?
+- Are there icons whose meaning is hard to guess without a label?
+- Do date, price or unit formats feel odd for the intended users?
+- Is the information ordered in a way that matches how people think in the real world?
+Note: Rarely used for H2: only if the text in the image is unreadable.
+
+H3 - User control and freedom
+Question: If the user takes a wrong step on this screen, is it easy to go back, cancel or leave?
+Check:
+- Can pop-ups or overlays be closed clearly?
+- In a multi-step process, is there a back or cancel button?
+- Can selections or inputs (cart, filters, guest counts) be changed or removed?
+Note: Not assessable if the way out only becomes visible after trying, e.g. whether an 'undo' appears after deleting.
+
+H4 - Consistency and standards
+Question: Are the visuals and terms on this screen consistent, and do they follow common web conventions?
+Check:
+- Do elements with the same function look the same?
+- Is the same thing always called by the same name?
+- Do links look clickable? Are common icons (search, cart, account) where users expect them?
+Note: Rarely used for H4: almost everything in H4 can be judged from the image.
+
+H5 - Error prevention
+Question: Does the design of this screen help users avoid mistakes in the first place?
+Check:
+- Is the expected format of input fields clear (dates, phone numbers, etc.)?
+- Are limited options offered as choices rather than free text?
+- Are dangerous buttons (delete, cancel order) separated from and different from ordinary buttons?
+Note: Rarely used for H5: if the screen has no inputs or actions that could be done wrongly, it has no H5 problem. Confirmation dialogs that only appear after clicking are not judged.
+
+H6 - Recognition rather than recall
+Question: Can the user rely on what they see on this screen without having to memorise anything?
+Check:
+- Do field labels stay visible (not only placeholders that disappear while typing)?
+- Do icons for uncommon functions have text labels?
+- Are important features visible rather than hidden so the user must remember where they are?
+Note: Not assessable if judging requires knowing what happened on a previous page or after a click.
+
+H7 - Flexibility and efficiency of use
+Question: Can frequent tasks on this screen be done quickly?
+Check:
+- Do long lists have search, filters or sorting?
+- Do long forms have autofill or sensible defaults?
+- Is there a shortcut for the most frequent task on this page?
+Note: Not assessable if efficiency can only be judged by trying the flow. A simple page that needs no shortcuts has no H7 problem.
+
+H8 - Aesthetic and minimalist design
+Question: Is the content of this screen focused, without unnecessary things?
+Check:
+- Do promotions or decorations cover or distract from the main content?
+- Is any text too long or repeated?
+- Is the main button hard to find because too many elements compete for attention?
+Note: Rarely used for H8: only if the image is cropped so the main content is not visible.
+
+H9 - Help users recognize, diagnose, and recover from errors
+Question: If there is an error message on this screen, is it clear and does it help fix the problem?
+Check:
+- Does the message explain why the error happened?
+- Does it tell the user how to fix it?
+- Does it point to the field or part that is wrong?
+Note: Not assessable if there is no error message in the image at all.
+
+H10 - Help and documentation
+Question: If part of this screen is complicated, is help easy to find?
+Check:
+- Do complex forms or settings have explanations, tooltips or examples?
+- Do pages that may confuse users give access to an FAQ or contact?
+Note: Not assessable if help may exist but only appears after a click or hover. A simple page without help has no H10 problem.
+\end{Verbatim}
+\clearpage
+\lampiran{B}{Instrumen Anotasi}
+Instrumen anotasi versi 1.0 ditampilkan kepada anotator dalam bahasa Indonesia ragam santai agar mudah dipahami oleh anotator dengan latar belakang beragam. Teks pada Tabel~\ref{tab:instrumen} disalin apa adanya dari konfigurasi web anotasi. Selain pertanyaan dan daftar periksa, web anotasi juga menampilkan penjelasan singkat dan satu contoh temuan generik untuk setiap heuristik.
+
+Status yang dapat dipilih adalah ``Ada masalah'' (tandai area dan tulis temuannya), ``Aman'' (sudah dicek dan tidak ditemukan masalah), dan ``Nggak bisa dinilai'' (membutuhkan klik atau interaksi). Tingkat keparahan mengikuti skala 1 (kosmetik), 2 (minor), 3 (mayor), dan 4 (kritis). Setiap temuan wajib disertai kotak pembatas dan deskripsi masalah minimal 10 karakter.
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{2.3cm}p{4.5cm}p{6.4cm}@{}}
+\caption{Pertanyaan, daftar periksa, dan panduan status TBD pada instrumen anotasi}\label{tab:instrumen}\\
+\toprule
+\textbf{Heuristik} & \textbf{Pertanyaan} & \textbf{Daftar periksa dan panduan TBD} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Heuristik} & \textbf{Pertanyaan} & \textbf{Daftar periksa dan panduan TBD} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+H1 \newline \textit{Visibility of system status} & Dari layar ini, apakah pengguna bisa tahu dia lagi di mana dan pilihan apa yang lagi aktif? & \textbullet~Menu atau tab yang lagi dibuka ada penandanya? (garis bawah, warna, huruf tebal)\newline \textbullet~Pilihan yang lagi aktif (bahasa, filter, jenis layanan) tampilannya beda dari yang lain?\newline \textbullet~Kalau prosesnya beberapa langkah, kelihatan lagi di langkah ke berapa?\newline \textit{TBD:} Kalau yang mau dinilai baru muncul setelah ada aksi, misalnya animasi loading atau notifikasi ''berhasil disimpan''. \\
+\midrule
+H2 \newline \textit{Match between system and the real world} & Apakah kata-kata, ikon, dan format di layar ini mudah dipahami orang biasa? & \textbullet~Ada istilah teknis, singkatan, atau kode yang bikin orang awam bingung?\newline \textbullet~Ada ikon yang artinya susah ditebak kalau nggak ada tulisannya?\newline \textbullet~Format tanggal, harga, atau satuan terasa aneh buat penggunanya?\newline \textbullet~Urutan informasinya masuk akal, sesuai urutan orang berpikir di dunia nyata?\newline \textbullet~Bahasa atau mata uang yang berasal dari pengaturan di kartu konteks (mis. bahasa Inggris + Rupiah) BUKAN masalah.\newline \textit{TBD:} Jarang dipakai untuk H2. Pilih ini hanya kalau teks di gambar memang nggak terbaca. \\
+\midrule
+H3 \newline \textit{User control and freedom} & Kalau pengguna salah langkah di layar ini, gampang nggak buat mundur, batal, atau keluar? & \textbullet~Pop-up atau jendela yang muncul bisa ditutup dengan jelas?\newline \textbullet~Kalau prosesnya beberapa langkah, ada tombol kembali atau batal?\newline \textbullet~Pilihan atau isian (keranjang, filter, pilihan tamu) bisa diubah atau dihapus?\newline \textit{TBD:} Kalau jalan keluarnya baru kelihatan setelah dicoba, misalnya apakah ada tombol ''undo'' setelah menghapus sesuatu. \\
+\midrule
+H4 \newline \textit{Consistency and standards} & Apakah tampilan dan istilah di layar ini konsisten, dan sesuai kebiasaan web pada umumnya? & \textbullet~Tombol atau elemen dengan fungsi yang sama tampilannya juga sama?\newline \textbullet~Satu hal selalu disebut dengan nama yang sama (nggak ganti-ganti)?\newline \textbullet~Link kelihatan bisa diklik? Ikon umum (search, keranjang, akun) ada di tempat yang biasa?\newline \textit{TBD:} Jarang dipakai untuk H4. Hampir semua hal di H4 bisa dinilai dari gambar. \\
+\midrule
+H5 \newline \textit{Error prevention} & Apakah desain layar ini membantu pengguna supaya nggak salah sejak awal? & \textbullet~Kolom isian jelas formatnya (tanggal, nomor HP, dan sebagainya)?\newline \textbullet~Pilihan yang terbatas disediakan sebagai pilihan, bukan diketik bebas?\newline \textbullet~Tombol berbahaya (hapus, batal pesanan) terpisah dan beda dari tombol biasa?\newline \textbullet~Pop-up konfirmasi yang baru muncul setelah diklik nggak usah dinilai.\newline \textit{TBD:} Jarang dipakai untuk H5. Kalau layar ini nggak punya isian atau aksi yang bisa salah dilakukan, pilih Aman. \\
+\midrule
+H6 \newline \textit{Recognition rather than recall} & Apakah pengguna cukup melihat layar ini tanpa harus menghafal sesuatu? & \textbullet~Label kolom tetap kelihatan (bukan cuma placeholder yang hilang saat mulai ngetik)?\newline \textbullet~Ikon untuk fungsi yang nggak umum ada tulisannya?\newline \textbullet~Fitur penting kelihatan, bukan disembunyikan sampai pengguna harus ingat letaknya?\newline \textit{TBD:} Kalau penilaiannya butuh tahu apa yang terjadi di halaman sebelumnya atau setelah diklik. \\
+\midrule
+H7 \newline \textit{Flexibility and efficiency of use} & Apakah hal yang sering dilakukan di layar ini bisa dikerjakan dengan cepat? & \textbullet~Daftar yang panjang punya search, filter, atau urutkan?\newline \textbullet~Form yang panjang punya isian otomatis atau pilihan bawaan?\newline \textbullet~Ada jalan pintas untuk tugas yang paling sering dilakukan di halaman ini?\newline \textbullet~Halaman simpel yang memang nggak butuh jalan pintas → Aman.\newline \textit{TBD:} Kalau kecepatannya baru bisa dinilai setelah mencoba alurnya. \\
+\midrule
+H8 \newline \textit{Aesthetic and minimalist design} & Apakah isi layar ini fokus, tanpa hal-hal yang nggak perlu? & \textbullet~Ada promo atau hiasan yang menutupi atau mengalihkan perhatian dari isi utama?\newline \textbullet~Ada teks yang kepanjangan atau diulang-ulang?\newline \textbullet~Tombol utama susah ditemukan karena terlalu banyak elemen yang berebut perhatian?\newline \textbullet~Nggak suka warnanya, atau gayanya terkesan jadul? Itu selera, bukan masalah.\newline \textit{TBD:} Jarang dipakai untuk H8. Pilih ini hanya kalau gambarnya terpotong sampai isi utama nggak kelihatan. \\
+\midrule
+H9 \newline \textit{Help users recognize, diagnose, and recover from errors} & Kalau ada pesan error di layar ini, apakah pesannya jelas dan membantu memperbaikinya? & \textbullet~Pesannya menjelaskan kenapa error terjadi?\newline \textbullet~Ada petunjuk cara memperbaikinya?\newline \textbullet~Kolom atau bagian yang salah ditunjukkan?\newline \textit{TBD:} Kalau nggak ada pesan error sama sekali di gambar. \\
+\midrule
+H10 \newline \textit{Help and documentation} & Kalau ada bagian yang ribet di layar ini, apakah ada bantuan yang gampang ditemukan? & \textbullet~Form atau pengaturan yang rumit ada keterangan, tooltip, atau contoh?\newline \textbullet~Halaman yang mungkin bikin bingung ada akses ke FAQ atau kontak?\newline \textbullet~Halaman simpel tanpa bantuan → Aman.\newline \textit{TBD:} Kalau bantuannya mungkin ada tapi baru muncul setelah diklik atau di-hover. \\
+\end{longtable}\endgroup
+\clearpage
+\lampiran{C}{Contoh Kartu Konteks}
+Kartu konteks ditampilkan kepada anotator di samping tangkapan layar dan disisipkan ke \asing{prompt} varian farias\_instrumen. Dua contoh kartu konteks disajikan pada Tabel~\ref{tab:kartu}. Tangkapan layar s006 ditampilkan pada Gambar~\ref{fig:contoh-data}, sedangkan tangkapan layar s068 ditampilkan pada Gambar~\ref{fig:temuan}.
+
+\begingroup\small
+\begin{longtable}{@{}p{3.0cm}p{10.2cm}@{}}
+\caption{Contoh kartu konteks tangkapan layar s006 dan s068}\label{tab:kartu}\\
+\toprule
+\textbf{Kolom} & \textbf{Isi} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Kolom} & \textbf{Isi} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\multicolumn{2}{@{}l}{\textbf{Tangkapan layar s006 (batch 1)}} \\
+Judul & Agoda: beranda bagian promosi \\
+Deskripsi halaman & Beranda agoda.com setelah di-scroll: kotak pencarian menempel di atas, destinasi populer di Indonesia, promosi akomodasi serta penerbangan dan aktivitas, dan pop-up penawaran aplikasi di kanan bawah. \\
+Tujuan pengguna & Mencari dan memesan penginapan atau perjalanan, atau melihat promo. \\
+Target pengguna & Wisatawan yang mencari penginapan atau paket perjalanan. \\
+Pengaturan pengambilan & Desktop, area tampilan layar (viewport) setelah halaman di-scroll ke bawah. Bahasa antarmuka English, mata uang Rupiah, belum login. \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Tangkapan layar s068 (batch 3)}} \\
+Judul & TreasuryDirect: akhir tabel formulir \\
+Deskripsi halaman & Bagian akhir tabel formulir: publikasi FS dan formulir IRS dengan tautan PDF beserta keterangannya, lalu bagian Were Here to Help dengan tautan Contact Us. \\
+Tujuan pengguna & Menemukan formulir atau publikasi yang dibutuhkan. \\
+Target pengguna & Warga atau investor Amerika Serikat yang membeli, mengelola, atau mencairkan surat berharga pemerintah AS (savings bonds dan Treasury securities). \\
+Pengaturan pengambilan & Desktop, area tampilan layar (viewport) setelah halaman di-scroll ke bawah. Bahasa antarmuka English, belum login. \\
+\end{longtable}\endgroup
+\clearpage
+\lampiran{D}{Skema Basis Data Web Anotasi}
+Skema basis data web anotasi dirangkum pada Tabel~\ref{tab:skema}. Seluruh tabel berada pada skema \kode{public} PostgreSQL di Supabase dan dilindungi \asing{Row Level Security}. Kolom bertanda (K) adalah kunci primer.
+
+\begingroup\small
+\begin{longtable}{@{}p{4.6cm}p{8.7cm}@{}}
+\caption{Tabel dan kolom pada basis data web anotasi}\label{tab:skema}\\
+\toprule
+\textbf{Tabel} & \textbf{Kolom dan keterangan} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tabel} & \textbf{Kolom dan keterangan} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\kode{annotators} & \kode{email} (K, huruf kecil), \kode{display\_name}, \kode{active}, \kode{created\_at}. Daftar email yang diizinkan masuk. \\
+\kode{screens} & \kode{id} (K), \kode{image\_url}, \kode{title}, \kode{page\_description}, \kode{capture\_settings}, \kode{user\_goal}, \kode{target\_users}, \kode{batch}, \kode{source}, \kode{is\_gold}, \kode{created\_at}. Kolom \kode{source} dan \kode{is\_gold} tidak dapat dibaca anotator. \\
+\kode{assignments} & \kode{annotator\_email} dan \kode{screen\_id} (K), \kode{order\_idx} (urutan acak), \kode{started\_at}, \kode{submitted\_at}, \kode{active\_ms}. \\
+\kode{consents} & \kode{annotator\_email} (K), \kode{consent\_version}, \kode{consented\_at}. \\
+\kode{heuristic\_responses} & \kode{annotator\_email}, \kode{screen\_id}, dan \kode{heuristic} (K), \kode{status} (\kode{ada\_masalah}, \kode{aman}, atau \kode{tidak\_bisa\_dinilai}), \kode{instrument\_version}, \kode{updated\_at}. \\
+\kode{findings} & \kode{id} (K, UUID), \kode{annotator\_email}, \kode{screen\_id}, \kode{heuristic}, \kode{bbox} (JSON ternormalisasi 0--1), \kode{element}, \kode{problem}, \kode{severity} (1--4), \kode{instrument\_version}, \kode{created\_at}, \kode{updated\_at}. \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Fungsi}} \\
+\kode{start\_screen} & Mencatat waktu mulai pengerjaan tangkapan layar. \\
+\kode{add\_active\_time} & Menambah waktu aktif, dibatasi 120.000 ms per panggilan. \\
+\kode{submit\_screen} & Memvalidasi kelengkapan, mencatat waktu kirim, dan mengunci jawaban (Kode Program~\ref{kode:submit}). \\
+\kode{can\_edit\_screen} & Memeriksa apakah jawaban masih dapat diubah (belum dikirim). \\
+\kode{admin\_assign\_batch} & Menugaskan satu batch kepada daftar anotator dengan urutan acak per anotator. \\
+\end{longtable}\endgroup
+\clearpage
+\lampiran{E}{Daftar Tangkapan Layar Data Utama}
+Daftar 75 tangkapan layar data utama disajikan pada Tabel~\ref{tab:daftar75}. Kolom ``Cara'' menunjukkan cara pengambilan, yaitu V (\asing{viewport} tanpa \asing{scroll}), S (\asing{viewport} setelah \asing{scroll}), dan P (halaman penuh).
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}lp{6.8cm}p{2.8cm}cc@{}}
+\caption{Daftar tangkapan layar data utama}\label{tab:daftar75}\\
+\toprule
+\textbf{ID} & \textbf{Judul} & \textbf{Kelompok situs} & \textbf{Batch} & \textbf{Cara} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{ID} & \textbf{Judul} & \textbf{Kelompok situs} & \textbf{Batch} & \textbf{Cara} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+s001 & Portal Wikipedia: menu pilihan bahasa pencarian terbuka & Wikipedia & 1 & S \\
+s002 & Wikipedia: Main Page (English) & Wikipedia & 1 & V \\
+s003 & Wikipedia: View source halaman Main Page & Wikipedia & 1 & V \\
+s004 & Wikipedia: Talk Main Page & Wikipedia & 1 & V \\
+s005 & Wikipedia: kode sumber halaman diskusi (bagian bawah) & Wikipedia & 1 & S \\
+s006 & Agoda: beranda bagian promosi & Agoda & 1 & S \\
+s007 & Agoda: saran destinasi saat mengetik & Agoda & 1 & V \\
+s008 & Agoda: pemilih tanggal menginap & Agoda & 1 & V \\
+s009 & Agoda: pemilih jumlah kamar dan tamu & Agoda & 1 & V \\
+s010 & Agoda: hasil pencarian sedang dimuat & Agoda & 1 & V \\
+s011 & Agoda: hasil pencarian Flight + Hotel & Agoda & 1 & V \\
+s012 & Agoda: pencarian Flight + Hotel tidak menampilkan hasil & Agoda & 1 & V \\
+s013 & Google Play: halaman aplikasi Spotify & Google Play & 1 & V \\
+s014 & Google Play Books: rekomendasi ebook & Google Play & 1 & V \\
+s015 & Shopee: beranda & Shopee & 1 & V \\
+s016 & Shopee: halaman semua kategori & Shopee & 1 & V \\
+s017 & Shopee: daftar produk dengan filter & Shopee & 1 & S \\
+s018 & Shopee: kategori Elektronik bagian bawah & Shopee & 1 & S \\
+s019 & Shopee Mall: direktori toko resmi & Shopee & 1 & S \\
+s020 & Shopee Mall: halaman sedang dimuat & Shopee & 1 & V \\
+s021 & Agoda: beranda & Agoda & 1 & V \\
+s022 & Shopee: pendaftaran penjual & Shopee & 1 & P \\
+s023 & Wikipedia: riwayat revisi Main Page & Wikipedia & 1 & P \\
+s024 & Portal Wikipedia: daftar semua bahasa terbuka & Wikipedia & 1 & P \\
+s025 & Portal Wikipedia & Wikipedia & 1 & P \\
+s026 & Pacific Northwest X-Ray: halaman produk apron Infab & Pacific Northwest X-Ray & 2 & V \\
+s027 & Pacific Northwest X-Ray: cara memesan dan kebijakan & Pacific Northwest X-Ray & 2 & S \\
+s028 & The Room: beranda situs film & The Room & 2 & V \\
+s029 & The Room: jadwal tur dan penayangan & The Room & 2 & S \\
+s030 & The Room: promosi merchandise & The Room & 2 & S \\
+s031 & The Room: acara dan liputan media & The Room & 2 & S \\
+s032 & The Room: tautan toko, media sosial, dan kontak & The Room & 2 & S \\
+s033 & The Room Store: halaman toko & The Room & 2 & V \\
+s034 & The Room Store: daftar produk & The Room & 2 & S \\
+s035 & McMaster-Carr: katalog semua kategori & McMaster-Carr & 2 & V \\
+s036 & McMaster-Carr: hasil pencarian bearings & McMaster-Carr & 2 & V \\
+s037 & McMaster-Carr: katalog bagian bawah & McMaster-Carr & 2 & S \\
+s038 & McMaster-Carr: bagian layanan & McMaster-Carr & 2 & S \\
+s039 & McMaster-Carr: halaman pemesanan & McMaster-Carr & 2 & V \\
+s040 & McMaster-Carr: riwayat pesanan (belum login) & McMaster-Carr & 2 & V \\
+s041 & TagTeam Signs: beranda & TagTeam Signs & 2 & V \\
+s042 & TagTeam Signs: tentang perusahaan & TagTeam Signs & 2 & S \\
+s043 & TagTeam Signs: galeri hasil kerja & TagTeam Signs & 2 & S \\
+s044 & User Inyerface: halaman pembuka & User Inyerface & 2 & V \\
+s045 & User Inyerface: formulir langkah 1 dengan dialog waktu & User Inyerface & 2 & V \\
+s046 & University of Education Lahore: beranda dengan pop-up pengumuman & University of Education Lahore & 2 & V \\
+s047 & UET Lahore: berita dan video & UET Lahore & 2 & S \\
+s048 & McMaster-Carr: halaman sertifikat material & McMaster-Carr & 2 & P \\
+s049 & Pacific Northwest X-Ray: beranda & Pacific Northwest X-Ray & 2 & P \\
+s050 & User Inyerface: formulir langkah 1 dengan banner cookie & User Inyerface & 2 & P \\
+s051 & TreasuryDirect: Savings Bonds dan suku bunga & TreasuryDirect & 3 & S \\
+s052 & TreasuryDirect: waktu proses dan pengumuman & TreasuryDirect & 3 & S \\
+s053 & TreasuryDirect: berita terbaru & TreasuryDirect & 3 & S \\
+s054 & TreasuryDirect: panduan pusat bantuan & TreasuryDirect & 3 & S \\
+s055 & TreasuryDirect: kontak dan footer & TreasuryDirect & 3 & S \\
+s056 & TreasuryDirect: Quick Links dan info lembaga keuangan & TreasuryDirect & 3 & S \\
+s057 & TreasuryDirect: jenis surat berharga & TreasuryDirect & 3 & S \\
+s058 & TreasuryDirect: lelang dan hasilnya & TreasuryDirect & 3 & S \\
+s059 & TreasuryDirect: cara kerja lelang & TreasuryDirect & 3 & S \\
+s060 & TreasuryDirect: kontak lewat email & TreasuryDirect & 3 & S \\
+s061 & TreasuryDirect: alamat dan nomor telepon & TreasuryDirect & 3 & S \\
+s062 & TreasuryDirect: kontak bagian bawah dan footer & TreasuryDirect & 3 & S \\
+s063 & TreasuryDirect: arsip berita 2026 & TreasuryDirect & 3 & S \\
+s064 & TreasuryDirect: mailing list surat berharga & TreasuryDirect & 3 & S \\
+s065 & TreasuryDirect: halaman masuk dengan ID.me & TreasuryDirect & 3 & V \\
+s066 & TreasuryDirect: informasi tentang formulir & TreasuryDirect & 3 & S \\
+s067 & TreasuryDirect: tabel formulir & TreasuryDirect & 3 & S \\
+s068 & TreasuryDirect: akhir tabel formulir & TreasuryDirect & 3 & S \\
+s069 & TreasuryDirect: informasi FOIA & TreasuryDirect & 3 & S \\
+s070 & TreasuryDirect: halaman Treasury Bills & TreasuryDirect & 3 & V \\
+s071 & TreasuryDirect: tautan terkait Treasury Bills & TreasuryDirect & 3 & S \\
+s072 & U.S. Department of the Treasury: beranda & TreasuryDirect & 3 & V \\
+s073 & TreasuryDirect: FAQ & TreasuryDirect & 3 & S \\
+s074 & TreasuryDirect: User Guide 002--009 & TreasuryDirect & 3 & V \\
+s075 & TreasuryDirect: informasi cara masuk & TreasuryDirect & 3 & P \\
+\end{longtable}\endgroup
+\clearpage
+\lampiran{F}{Hasil Lengkap pada Data Uji Pembanding}
+Hasil seluruh konfigurasi pada data uji pembanding (12 antarmuka $\times$ 10 heuristik = 120 pasangan, 37 positif) disajikan pada Tabel~\ref{tab:e1lengkap}. Selang kepercayaan 95\% dihitung dengan \asing{bootstrap} berkelompok per antarmuka. Tiga baris pertama adalah hasil LLM \asing{proprietary} yang dilaporkan Farias et al. (2026) dan dihitung ulang dari keputusan per antarmuka.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}p{3.8cm}rrrrcccc@{}}
+\caption{Hasil seluruh konfigurasi pada data uji pembanding}\label{tab:e1lengkap}\\
+\toprule
+\textbf{Metode} & \textbf{TP} & \textbf{FP} & \textbf{FN} & \textbf{TN} & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{$\kappa$ [CI 95\%]} \\
+\midrule
+\endfirsthead
+\multicolumn{9}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Metode} & \textbf{TP} & \textbf{FP} & \textbf{FN} & \textbf{TN} & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{$\kappa$ [CI 95\%]} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+LLM Farias et al., ZS & 23 & 43 & 14 & 40 & 0,348 & 0,622 & 0,447 & 0,085 [$-$0,036; 0,205] \\
+LLM Farias et al., FS & 26 & 39 & 11 & 44 & 0,400 & 0,703 & 0,510 & 0,192 [0,022; 0,333] \\
+LLM Farias et al., CoT & 28 & 52 & 9 & 31 & 0,350 & 0,757 & 0,479 & 0,099 [0,006; 0,179] \\
+\midrule
+Qwen3-VL, farias, ZS & 0 & 3 & 37 & 80 & 0,000 & 0,000 & 0,000 & $-$0,048 [$-$0,095; 0,000] \\
+Qwen3-VL, farias, FS & 11 & 22 & 26 & 61 & 0,333 & 0,297 & 0,314 & 0,033 [$-$0,168; 0,240] \\
+Qwen3-VL, farias, CoT & 11 & 30 & 26 & 53 & 0,268 & 0,297 & 0,282 & $-$0,062 [$-$0,242; 0,112] \\
+Qwen3-VL, farias\_instrumen, ZS & 11 & 33 & 26 & 50 & 0,250 & 0,297 & 0,272 & $-$0,095 [$-$0,244; 0,073] \\
+Qwen3-VL, farias\_instrumen, FS & 11 & 26 & 26 & 57 & 0,297 & 0,297 & 0,297 & $-$0,016 [$-$0,173; 0,126] \\
+Qwen3-VL, farias\_instrumen, CoT & 12 & 34 & 25 & 49 & 0,261 & 0,324 & 0,289 & $-$0,080 [$-$0,244; 0,080] \\
+Gemma 3, farias, ZS & 7 & 5 & 30 & 78 & 0,583 & 0,189 & 0,286 & 0,159 [0,020; 0,278] \\
+Gemma 3, farias, FS & 7 & 9 & 30 & 74 & 0,438 & 0,189 & 0,264 & 0,096 [$-$0,027; 0,213] \\
+Gemma 3, farias, CoT & 8 & 9 & 29 & 74 & 0,471 & 0,216 & 0,296 & 0,127 [$-$0,083; 0,311] \\
+Gemma 3, farias\_instrumen, ZS & 6 & 20 & 31 & 63 & 0,231 & 0,162 & 0,190 & $-$0,086 [$-$0,232; 0,059] \\
+Gemma 3, farias\_instrumen, FS & 8 & 22 & 29 & 61 & 0,267 & 0,216 & 0,239 & $-$0,052 [$-$0,184; 0,083] \\
+Gemma 3, farias\_instrumen, CoT & 9 & 18 & 28 & 65 & 0,333 & 0,243 & 0,281 & 0,029 [$-$0,140; 0,196] \\
+Phi-4-mm, farias, ZS & 17 & 38 & 20 & 45 & 0,309 & 0,459 & 0,370 & 0,001 [$-$0,154; 0,156] \\
+Phi-4-mm, farias, FS & 10 & 7 & 27 & 76 & 0,588 & 0,270 & 0,370 & 0,219 [0,024; 0,423] \\
+Phi-4-mm, farias, CoT & 26 & 50 & 11 & 33 & 0,342 & 0,703 & 0,460 & 0,078 [$-$0,057; 0,219] \\
+Phi-4-mm, farias\_instrumen, ZS & 26 & 48 & 11 & 35 & 0,351 & 0,703 & 0,468 & 0,097 [0,000; 0,211] \\
+Phi-4-mm, farias\_instrumen, FS & 8 & 16 & 29 & 67 & 0,333 & 0,216 & 0,262 & 0,026 [$-$0,119; 0,177] \\
+Phi-4-mm, farias\_instrumen, CoT & 19 & 46 & 18 & 37 & 0,292 & 0,514 & 0,373 & $-$0,034 [$-$0,118; 0,045] \\
+\midrule
+\textit{Voting} 2/3, farias, ZS & 5 & 4 & 32 & 79 & 0,556 & 0,135 & 0,217 & 0,110 [$-$0,004; 0,202] \\
+\textit{Voting} 2/3, farias, FS & 7 & 8 & 30 & 75 & 0,467 & 0,189 & 0,269 & 0,111 [$-$0,027; 0,238] \\
+\textit{Voting} 2/3, farias, CoT & 13 & 25 & 24 & 58 & 0,342 & 0,351 & 0,347 & 0,050 [$-$0,145; 0,255] \\
+\textit{Voting} 2/3, farias\_instrumen, ZS & 9 & 25 & 28 & 58 & 0,265 & 0,243 & 0,254 & $-$0,059 [$-$0,230; 0,116] \\
+\textit{Voting} 2/3, farias\_instrumen, FS & 8 & 19 & 29 & 64 & 0,296 & 0,216 & 0,250 & $-$0,014 [$-$0,164; 0,146] \\
+\textit{Voting} 2/3, farias\_instrumen, CoT & 11 & 24 & 26 & 59 & 0,314 & 0,297 & 0,306 & 0,008 [$-$0,157; 0,202] \\
+\end{longtable}\endgroup
+\clearpage
+\lampiran{G}{Kesepakatan Setiap Konfigurasi dengan Setiap Anotator}
+Cohen's kappa biner setiap konfigurasi terhadap setiap anotator pada data utama disajikan pada Tabel~\ref{tab:kappaanotator}. Setiap kolom dihitung hanya pada tangkapan layar yang dinilai anotator tersebut, yaitu 25 tangkapan layar untuk A, B, D, E, G, dan H, serta 20 tangkapan layar untuk I. Nilai ini merupakan dasar perhitungan $\bar{\kappa}_c$ pada Persamaan~\eqref{eq:evaluator} dan Gambar~\ref{fig:evaluator}.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}p{4.0cm}rrrrrrr@{}}
+\caption{Cohen's kappa setiap konfigurasi terhadap setiap anotator}\label{tab:kappaanotator}\\
+\toprule
+\textbf{Konfigurasi} & \textbf{A} & \textbf{B} & \textbf{I} & \textbf{G} & \textbf{D} & \textbf{H} & \textbf{E} \\
+\midrule
+\endfirsthead
+\multicolumn{8}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Konfigurasi} & \textbf{A} & \textbf{B} & \textbf{I} & \textbf{G} & \textbf{D} & \textbf{H} & \textbf{E} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Qwen3-VL, farias, ZS & $-$0,046 & 0,195 & 0,024 & 0,023 & 0,036 & $-$0,044 & $-$0,020 \\
+Qwen3-VL, farias, FS & $-$0,022 & 0,110 & $-$0,083 & 0,159 & 0,098 & $-$0,048 & $-$0,031 \\
+Qwen3-VL, farias, CoT & $-$0,059 & 0,097 & 0,007 & 0,113 & 0,101 & $-$0,042 & $-$0,003 \\
+Qwen3-VL, farias\_instrumen, ZS & $-$0,092 & 0,119 & $-$0,024 & 0,225 & $-$0,004 & 0,009 & $-$0,026 \\
+Qwen3-VL, farias\_instrumen, FS & $-$0,086 & 0,097 & $-$0,041 & 0,253 & 0,080 & 0,067 & 0,007 \\
+Qwen3-VL, farias\_instrumen, CoT & $-$0,086 & 0,097 & $-$0,018 & 0,357 & 0,033 & 0,084 & 0,000 \\
+\midrule
+Gemma 3, farias, ZS & $-$0,118 & 0,206 & $-$0,021 & 0,195 & 0,024 & 0,064 & $-$0,029 \\
+Gemma 3, farias, FS & $-$0,097 & 0,156 & $-$0,050 & 0,164 & $-$0,054 & 0,070 & $-$0,029 \\
+Gemma 3, farias, CoT & $-$0,065 & 0,102 & $-$0,009 & 0,208 & $-$0,065 & 0,111 & $-$0,029 \\
+Gemma 3, farias\_instrumen, ZS & $-$0,121 & 0,138 & $-$0,038 & 0,208 & $-$0,091 & 0,063 & $-$0,030 \\
+Gemma 3, farias\_instrumen, FS & $-$0,130 & 0,084 & $-$0,023 & 0,213 & $-$0,067 & $-$0,010 & $-$0,031 \\
+Gemma 3, farias\_instrumen, CoT & $-$0,082 & 0,072 & 0,046 & 0,209 & $-$0,101 & 0,031 & $-$0,031 \\
+\midrule
+Phi-4-mm, farias, ZS & 0,017 & 0,045 & 0,026 & 0,066 & $-$0,102 & 0,029 & $-$0,000 \\
+Phi-4-mm, farias, FS & $-$0,139 & 0,141 & $-$0,018 & 0,141 & 0,010 & 0,070 & $-$0,029 \\
+Phi-4-mm, farias, CoT & $-$0,008 & 0,046 & $-$0,055 & $-$0,034 & $-$0,142 & 0,104 & $-$0,015 \\
+Phi-4-mm, farias\_instrumen, ZS & $-$0,021 & $-$0,002 & $-$0,002 & 0,017 & 0,000 & 0,003 & 0,001 \\
+Phi-4-mm, farias\_instrumen, FS & $-$0,005 & 0,097 & 0,063 & 0,190 & 0,175 & 0,021 & 0,008 \\
+Phi-4-mm, farias\_instrumen, CoT & $-$0,008 & $-$0,000 & $-$0,003 & $-$0,038 & 0,018 & $-$0,003 & 0,001 \\
+\midrule
+\textit{Voting} 2/3, farias, ZS & $-$0,103 & 0,260 & $-$0,001 & 0,172 & 0,035 & 0,019 & $-$0,028 \\
+\textit{Voting} 2/3, farias, FS & $-$0,128 & 0,173 & $-$0,024 & 0,164 & $-$0,031 & 0,076 & $-$0,029 \\
+\textit{Voting} 2/3, farias, CoT & $-$0,088 & 0,142 & $-$0,077 & 0,090 & $-$0,056 & 0,035 & $-$0,030 \\
+\textit{Voting} 2/3, farias\_instrumen, ZS & $-$0,136 & 0,105 & $-$0,024 & 0,306 & $-$0,069 & 0,073 & $-$0,030 \\
+\textit{Voting} 2/3, farias\_instrumen, FS & $-$0,082 & 0,072 & $-$0,009 & 0,229 & 0,084 & 0,046 & 0,012 \\
+\textit{Voting} 2/3, farias\_instrumen, CoT & $-$0,064 & 0,063 & 0,045 & 0,284 & $-$0,016 & 0,102 & $-$0,010 \\
+\end{longtable}\endgroup

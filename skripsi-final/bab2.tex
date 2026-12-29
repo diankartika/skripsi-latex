@@ -1,0 +1,148 @@
+% =====================================================================
+\chapter{Tinjauan Pustaka}\label{bab:tinjauan}
+% =====================================================================
+
+Bab ini mengkaji penelitian dan teori yang menjadi dasar penelitian. Pembahasan dimulai dari evaluasi \asing{usability} dan heuristik Nielsen, dilanjutkan dengan variasi antarevaluator dan cara mengukur kualitas metode evaluasi. Bagian berikutnya membahas MLLM, strategi \asing{prompting}, sistem agentik, konsensus multi-model, dan evaluasi LLM terhadap penilaian manusia. Bab ini ditutup dengan ringkasan penelitian terdahulu dan posisi penelitian ini.
+
+\section{Evaluasi \textit{Usability} dan Heuristik Nielsen}\label{sec:usability}
+
+\asing{User Interface} (UI) adalah bagian sistem yang menjadi media interaksi antara pengguna dan sistem, sedangkan \asing{User Experience} (UX) mencakup persepsi dan respons pengguna selama dan setelah menggunakan sistem (International Organization for Standardization, 2019). Salah satu aspek kualitas interaksi tersebut adalah \asing{usability}. Standar ISO 9241-11 mendefinisikan \asing{usability} sebagai sejauh mana sistem dapat digunakan oleh pengguna tertentu untuk mencapai tujuan secara efektif, efisien, dan memuaskan dalam konteks penggunaan tertentu (International Organization for Standardization, 2018).
+
+Evaluasi \asing{usability} dapat dilakukan melalui pengujian dengan pengguna atau melalui inspeksi oleh evaluator. Pengujian dengan pengguna (\asing{usability testing}) mengamati pengguna ketika menyelesaikan tugas (Rubin dan Chisnell, 2008). \asing{Cognitive walkthrough} menilai kemudahan pengguna memahami setiap langkah tugas (Polson et al., 1992). Evaluasi heuristik, yang diperkenalkan oleh Nielsen dan Molich (1990), meminta evaluator menilai antarmuka berdasarkan sekumpulan prinsip \asing{usability} tanpa melibatkan pengguna. Sepuluh heuristik yang kemudian dirumuskan Nielsen (1994) menjadi acuan penelitian ini dan dirangkum pada Tabel~\ref{tab:heuristik}. Kode H1--H10 pada tabel tersebut digunakan secara konsisten di seluruh naskah, termasuk pada instrumen anotasi, \asing{prompt} model, dan analisis hasil.
+
+\begin{longtable}{@{}p{1.0cm}p{4.6cm}p{7.6cm}@{}}
+\caption{Sepuluh heuristik \textit{usability} Nielsen beserta kode yang digunakan dalam penelitian (diadaptasi dari Nielsen, 1994)}\label{tab:heuristik}\\
+\toprule
+\textbf{Kode} & \textbf{Heuristik} & \textbf{Ringkasan kriteria} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Kode} & \textbf{Heuristik} & \textbf{Ringkasan kriteria} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+H1 & \asing{Visibility of system status} & Sistem memberi tahu pengguna apa yang sedang terjadi melalui umpan balik yang tepat waktu. \\
+H2 & \asing{Match between system and the real world} & Sistem menggunakan bahasa, konsep, dan urutan yang akrab bagi pengguna. \\
+H3 & \asing{User control and freedom} & Pengguna memiliki jalan keluar yang jelas, misalnya batal, kembali, atau \asing{undo}. \\
+H4 & \asing{Consistency and standards} & Elemen dan istilah yang sama memiliki arti dan tampilan yang sama serta mengikuti konvensi platform. \\
+H5 & \asing{Error prevention} & Desain mencegah kesalahan sebelum terjadi, misalnya melalui batasan masukan atau konfirmasi. \\
+H6 & \asing{Recognition rather than recall} & Informasi dan opsi ditampilkan sehingga pengguna tidak perlu mengingat. \\
+H7 & \asing{Flexibility and efficiency of use} & Tersedia jalan pintas bagi pengguna mahir tanpa membingungkan pengguna baru. \\
+H8 & \asing{Aesthetic and minimalist design} & Antarmuka hanya menampilkan informasi yang relevan dan tidak berlebihan. \\
+H9 & \asing{Help users recognize, diagnose, and recover from errors} & Pesan kesalahan menggunakan bahasa yang jelas, menunjukkan masalah, dan menyarankan solusi. \\
+H10 & \asing{Help and documentation} & Bantuan dan dokumentasi mudah ditemukan dan berfokus pada tugas pengguna. \\
+\end{longtable}
+
+Sebagian heuristik pada Tabel~\ref{tab:heuristik} berkaitan dengan keadaan sistem setelah interaksi. Contohnya adalah umpan balik setelah tombol ditekan (H1) atau pesan kesalahan setelah formulir dikirim (H9). Pada tangkapan layar statis, heuristik seperti ini sering tidak dapat dinilai karena keadaan yang perlu diperiksa tidak tampak. Keterbatasan inilah yang membuat penelitian ini menyediakan status ``tidak bisa dinilai'' pada anotasi manusia (Subbab~\ref{sec:protokol}), sedangkan \asing{prompt} Farias et al. (2026) secara eksplisit melarang model menilai perilaku setelah interaksi.
+
+\section{Variasi Antarevaluator dan Pengukuran Kualitas Metode Evaluasi}\label{sec:evaluator-effect}
+
+Kelemahan utama evaluasi heuristik terletak pada variasi antarevaluator. Nielsen (1992) menunjukkan bahwa satu evaluator rata-rata hanya menemukan sebagian kecil masalah \asing{usability}, sehingga evaluasi sebaiknya dilakukan oleh tiga hingga lima evaluator yang bekerja secara independen sebelum temuannya digabungkan. Nielsen dan Landauer (1993) memodelkan jumlah masalah yang ditemukan sebagai fungsi jumlah evaluator. Model tersebut menunjukkan bahwa penambahan evaluator meningkatkan cakupan temuan, tetapi dengan imbal hasil yang makin kecil. Hertzum dan Jacobsen (2001) kemudian menamai fenomena ini sebagai \asing{evaluator effect} setelah meninjau sejumlah studi yang menunjukkan bahwa evaluator berbeda dapat menghasilkan himpunan masalah yang sangat berbeda pada antarmuka yang sama.
+
+Variasi antarevaluator berdampak langsung pada cara mengukur kualitas suatu metode evaluasi. Hartson et al. (2001) mengusulkan agar metode evaluasi \asing{usability} dibandingkan terhadap himpunan masalah ``nyata'' dan memperkenalkan dua ukuran utama. Ukuran pertama adalah \asing{thoroughness}, yaitu proporsi masalah nyata yang berhasil ditemukan suatu metode. Ukuran kedua adalah \asing{validity}, yaitu proporsi temuan suatu metode yang benar-benar merupakan masalah nyata. Dalam praktik, himpunan masalah nyata sering didekati dengan gabungan temuan beberapa evaluator karena tidak ada satu evaluator pun yang dapat dianggap lengkap. Secara matematis, \asing{thoroughness} setara dengan \asing{recall} dan \asing{validity} setara dengan \asing{precision} pada klasifikasi biner (Subbab~\ref{sec:thoroughness}).
+
+Kesepakatan dua penilai pada data kategorikal umumnya diukur dengan Cohen's kappa (Cohen, 1960). Kappa membandingkan kesepakatan teramati dengan kesepakatan yang diharapkan terjadi secara kebetulan, sehingga nilainya tidak tinggi hanya karena sebagian besar sel berlabel negatif. Landis dan Koch (1977) mengusulkan penafsiran kappa sebagaimana ditunjukkan pada Tabel~\ref{tab:landis}. Untuk lebih dari dua penilai, kesepakatan diukur dengan Fleiss' kappa (Fleiss, 1971). Dalam penelitian ini, kedua ukuran tersebut dipakai untuk tiga keperluan, yaitu kesepakatan antaranotator, kesepakatan antara model dan anotator, serta kesepakatan antarmodel.
+
+\begin{table}[H]
+\centering
+\caption{Penafsiran nilai kappa menurut Landis dan Koch (1977)}\label{tab:landis}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Rentang nilai $\kappa$} & \textbf{Tingkat kesepakatan} \\
+\midrule
+$< 0$ & Buruk (\asing{poor}) \\
+0,00--0,20 & Sangat lemah (\asing{slight}) \\
+0,21--0,40 & Lemah (\asing{fair}) \\
+0,41--0,60 & Sedang (\asing{moderate}) \\
+0,61--0,80 & Kuat (\asing{substantial}) \\
+0,81--1,00 & Hampir sempurna (\asing{almost perfect}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{\textit{Large Language Model} dan \textit{Multimodal Large Language Model}}\label{sec:mllm}
+
+\asing{Large Language Model} (LLM) merupakan model \asing{deep learning} berbasis arsitektur Transformer (Vaswani et al., 2017) yang dilatih menggunakan korpus teks berskala besar untuk memprediksi token berikutnya. Setelah melalui tahap penyelarasan instruksi, LLM mampu menjalankan berbagai tugas, seperti menjawab pertanyaan, merangkum teks, dan mengikuti instruksi (Naveed et al., 2023). Pengembangan lebih lanjut menghasilkan \asing{Multimodal Large Language Model} (MLLM), yaitu model yang mampu memproses lebih dari satu modalitas, umumnya teks dan gambar. Arsitektur MLLM umumnya terdiri atas \asing{vision encoder}, modul proyeksi yang memetakan representasi visual ke ruang \asing{embedding} bahasa, dan LLM sebagai \asing{backbone} (Yin et al., 2023; Wu, J. et al., 2023).
+
+Berdasarkan akses terhadap bobot model, MLLM dapat dibedakan menjadi model \asing{proprietary} dan \asing{open-weight}. Model \asing{proprietary} umumnya diakses melalui API, sedangkan bobot dan detail internalnya tidak tersedia untuk diperiksa. Model \asing{open-weight} menyediakan bobot yang dapat diunduh dan dijalankan secara lokal dengan versi yang tetap sehingga eksperimen lebih mudah direproduksi. Penelitian ini menggunakan tiga model \asing{open-weight} dari keluarga berbeda.
+\begin{enumerate}
+\item Qwen3-VL (Qwen Team, 2025) dikembangkan oleh Alibaba. Arsitekturnya terdiri atas \asing{vision encoder}, modul penggabung visual--bahasa berbasis MLP, dan Qwen3 sebagai \asing{backbone}. Model ini tersedia dalam varian \asing{dense} 2B, 4B, 8B, dan 32B serta mendukung konteks hingga 256 ribu token.
+\item Gemma~3 (Gemma Team, 2025) dikembangkan oleh Google DeepMind. Varian multimodalnya menggunakan \asing{vision encoder} SigLIP dan tersedia mulai dari ukuran 4B parameter.
+\item Phi-4-multimodal (Microsoft, 2025) dikembangkan oleh Microsoft. Model dengan 5,6B parameter ini memperluas Phi-4-Mini agar dapat memproses informasi visual dan audio melalui teknik \asing{mixture of LoRAs}, yaitu modul LoRA khusus untuk setiap modalitas, sementara \asing{backbone} bahasa tetap dibekukan.
+\end{enumerate}
+Pemilihan tiga keluarga model yang berbeda bertujuan menghasilkan variasi kesalahan antarmodel. Variasi ini merupakan salah satu syarat agar mekanisme konsensus dapat bekerja (Subbab~\ref{sec:konsensus}).
+
+Pada domain antarmuka pengguna, sejumlah penelitian mengembangkan kemampuan MLLM dalam memahami elemen UI. You et al. (2024) mengembangkan Ferret-UI untuk melakukan \asing{referring} dan \asing{grounding} pada elemen antarmuka perangkat \asing{mobile}. Lu et al. (2024) mengembangkan OmniParser yang menggabungkan deteksi elemen interaktif dan OCR untuk mengubah tangkapan layar menjadi daftar elemen terstruktur beserta posisinya. Yang, J. et al. (2023) memperkenalkan \asing{Set-of-Mark prompting}, yaitu penambahan penanda bernomor pada wilayah gambar agar model dapat merujuk elemen berdasarkan nomornya. Deka et al. (2017) menyediakan Rico, dataset berskala besar berisi tangkapan layar dan hierarki tampilan aplikasi Android, sedangkan Wu, J. et al. (2024) mengembangkan UIClip untuk menilai kualitas desain antarmuka. Penelitian tersebut menunjukkan bahwa pemahaman MLLM terhadap UI dapat ditingkatkan oleh representasi elemen yang lebih terstruktur. Pada penelitian ini, representasi tersebut belum digunakan; model hanya menerima tangkapan layar dan teks kartu konteks.
+
+\section{Strategi \textit{Prompting}}\label{sec:prompting}
+
+\asing{Prompt engineering} adalah proses merancang instruksi dan konteks agar LLM menghasilkan keluaran yang sesuai dengan tugas. Brown et al. (2020) menunjukkan bahwa LLM dapat mempelajari pola tugas melalui \asing{in-context learning}, yaitu memanfaatkan instruksi dan contoh di dalam masukan tanpa memperbarui parameter model. Tiga strategi yang digunakan Farias et al. (2026) dan dipertahankan dalam penelitian ini adalah sebagai berikut.
+\begin{enumerate}
+\item \asing{Zero-shot} (ZS) memberikan instruksi tugas tanpa contoh penyelesaian, sehingga model mengandalkan pengetahuan yang diperoleh selama pelatihan (Brown et al., 2020; Kojima et al., 2022).
+\item \asing{Few-shot} (FS) menyertakan satu atau beberapa contoh pasangan masukan dan keluaran agar model mengenali pola penyelesaian tugas. Efektivitas strategi ini dipengaruhi oleh pemilihan contoh (Liu et al., 2022).
+\item \asing{Chain-of-thought} (CoT) mengarahkan model untuk bernalar secara bertahap sebelum menghasilkan jawaban akhir (Wei et al., 2022).
+\end{enumerate}
+
+Pada evaluasi heuristik, Farias et al. (2026) menemukan bahwa ketiga strategi tersebut menghasilkan \asing{recall} yang relatif tinggi, tetapi \asing{precision} dan Cohen's kappa masih rendah. Duan et al. (2024a) menunjukkan bahwa \asing{few-shot} dengan \asing{visual prompting} meningkatkan kinerja kritik desain sebesar 55\% dibandingkan \asing{zero-shot}, meskipun kinerja model masih di bawah evaluator manusia. Wang, X. et al. (2023) memperkenalkan \asing{self-consistency}, yaitu teknik yang mengambil beberapa jalur penalaran CoT dari satu model lalu memilih jawaban melalui \asing{voting}. Teknik ini merupakan salah satu bentuk awal konsensus pada LLM. Uraian tersebut menunjukkan bahwa strategi \asing{prompting} memengaruhi kualitas keluaran, tetapi contoh pada \asing{few-shot} juga dapat ditiru secara berlebihan oleh model, sebagaimana dibahas pada hasil penelitian ini (Subbab~\ref{sec:bahas-prompt}).
+
+\section{Sistem Agentik: Agen dan Alur Kerja}\label{sec:agentik}
+
+Agen berbasis LLM adalah sistem yang menempatkan LLM sebagai pengendali dalam siklus persepsi, penalaran, dan tindakan. Agen mengamati lingkungan, merencanakan langkah, memanggil alat bantu, mengamati hasilnya, dan mengulangi proses tersebut hingga tugas selesai (Wang, L. et al., 2024). Yao et al. (2023) memperkenalkan ReAct, yaitu pola yang menggabungkan langkah penalaran dan tindakan secara berselang-seling, sedangkan Schick et al. (2023) menunjukkan bahwa LLM dapat belajar menentukan kapan dan bagaimana memanggil alat bantu eksternal.
+
+Schluntz dan Zhang (2024) membedakan dua bentuk sistem agentik. Bentuk pertama adalah alur kerja (\asing{workflow}), yaitu sistem yang mengorkestrasi LLM dan alat bantu melalui jalur kode yang telah ditentukan. Bentuk kedua adalah agen otonom, yaitu sistem yang membiarkan LLM menentukan sendiri proses dan penggunaan alat bantunya. Salah satu pola alur kerja yang mereka uraikan adalah paralelisasi dengan \asing{voting}, yaitu menjalankan tugas yang sama beberapa kali untuk memperoleh keluaran yang beragam lalu menggabungkannya. Menurut Schluntz dan Zhang (2024), alur kerja lebih dapat diprediksi dan konsisten untuk tugas yang terdefinisi dengan baik. Pertimbangan ini relevan bagi penelitian ini karena model berukuran kecil cenderung kurang andal dalam pemanggilan alat bantu yang sepenuhnya otonom. Sistem yang dibangun dalam penelitian ini termasuk alur kerja paralelisasi dengan \asing{voting}, ditambah agregator terlatih.
+
+Pada domain web, Koh et al. (2024) mengembangkan VisualWebArena sebagai lingkungan uji agen multimodal pada situs web realistis. Zheng et al. (2024) menunjukkan bahwa MLLM dapat menjadi agen web yang efektif apabila rencana tindakannya dikaitkan dengan elemen halaman yang konkret, dan bahwa pengaitan (\asing{grounding}) tersebut merupakan hambatan utama. Dalam evaluasi heuristik, Lee et al. (2026) mengembangkan sistem dua agen dengan supervisi manusia: agen pertama menyusun representasi desain, sedangkan agen kedua mengevaluasinya berdasarkan heuristik. Lubos et al. (2026) memanfaatkan konteks aplikasi dan rekaman layar untuk mengidentifikasi masalah berdasarkan heuristik Nielsen sekaligus merekomendasikan perbaikan. Platt et al. (2025) menganalisis kode sumber 30 situs web dengan GPT-4o dan memperoleh konsistensi deteksi masalah yang moderat antarpengulangan, dengan rata-rata Cohen's kappa berpasangan 0,50.
+
+\section{Ensemble, \textit{Stacking}, dan Konsensus pada LLM}\label{sec:konsensus}
+
+\asing{Ensemble} adalah penggabungan keputusan beberapa pengklasifikasi untuk menghasilkan keputusan akhir yang lebih andal daripada anggota tunggalnya (Dietterich, 2000). Dasar teoretisnya dapat dijelaskan melalui teorema juri Condorcet. Misalkan terdapat $n$ pengklasifikasi biner independen yang masing-masing benar dengan peluang $p$. Peluang keputusan mayoritas benar dinyatakan oleh Persamaan~(\ref{eq:condorcet}),
+\begin{equation}
+P_{\text{maj}} = \sum_{k=\lceil (n+1)/2 \rceil}^{n} \binom{n}{k} \, p^{k} (1-p)^{n-k}, \label{eq:condorcet}
+\end{equation}
+dengan $k$ jumlah anggota yang memberi keputusan benar dan $\binom{n}{k}$ banyaknya cara memilih $k$ anggota dari $n$ anggota. Untuk $n = 3$ dan $p = 0{,}7$, Persamaan~(\ref{eq:condorcet}) menghasilkan $P_{\text{maj}} = 0{,}7^3 + 3 \times 0{,}7^2 \times 0{,}3 = 0{,}343 + 0{,}441 = 0{,}784$, yaitu lebih tinggi daripada akurasi anggota tunggal. Sebaliknya, apabila $p < 0{,}5$, keputusan mayoritas justru lebih buruk daripada anggota tunggal. Asumsi independensi juga jarang terpenuhi dalam praktik. Apabila kesalahan antaranggota berkorelasi, misalnya karena model dilatih pada data serupa atau menerima contoh yang sama di dalam \asing{prompt}, manfaat \asing{ensemble} menurun. Oleh karena itu, keragaman (\asing{diversity}) kesalahan antaranggota merupakan syarat penting agar \asing{ensemble} bermanfaat (Kuncheva dan Whitaker, 2003; Kuncheva, 2014).
+
+Selain \asing{voting} dengan bobot sama, keputusan anggota dapat digabungkan melalui model kedua yang dilatih untuk mempelajari bobot setiap anggota. Pendekatan ini disebut \asing{stacked generalization} atau \asing{stacking} (Wolpert, 1992). Agar tidak terjadi kebocoran informasi, model penggabung harus dilatih menggunakan prediksi anggota pada data yang tidak dipakai untuk membangun anggota tersebut. Pada penelitian ini, syarat tersebut terpenuhi dengan sendirinya karena ketiga MLLM tidak dilatih ulang. Regresi logistik (Hosmer et al., 2013) sering dipilih sebagai model penggabung karena jumlah parameternya kecil dan bobotnya dapat ditafsirkan. Pemilihan hiperparameter model penggabung juga harus dipisahkan dari pengukuran kinerjanya. Varma dan Simon (2006) menunjukkan bahwa memakai galat validasi silang dari model yang hiperparameternya dipilih dengan validasi silang yang sama menghasilkan perkiraan yang bias optimistis, sedangkan validasi silang bersarang (\asing{nested cross-validation}) memberikan perkiraan yang hampir tidak bias.
+
+Pada LLM, konsensus dapat dibentuk dari beberapa jalur penalaran satu model (Wang, X. et al., 2023), dari beberapa model yang menjawab secara independen, atau melalui interaksi antarmodel. Du et al. (2024) menunjukkan bahwa debat antara beberapa instans LLM selama beberapa putaran meningkatkan faktualitas dan penalaran. Wang, J. et al. (2024) mengusulkan \asing{Mixture-of-Agents}, yaitu arsitektur berlapis yang setiap lapisannya menggunakan keluaran beberapa LLM pada lapisan sebelumnya sebagai masukan tambahan. Guo et al. (2024) dan Tran et al. (2025) mengulas berbagai mekanisme kolaborasi multi-agen LLM, mulai dari pembagian peran hingga agregasi keputusan. Trad dan Chehab (2025) membandingkan beberapa strategi \asing{majority voting} antar-LLM untuk deteksi \asing{phishing} dan menemukan bahwa \asing{ensemble} bermanfaat ketika kinerja anggotanya relatif sebanding, tetapi tidak selalu mengungguli model tunggal yang jauh lebih kuat.
+
+\section{Evaluasi LLM terhadap Penilaian Manusia}\label{sec:eval-llm}
+
+Evaluasi LLM perlu dilakukan dengan prosedur yang konsisten karena hasilnya dipengaruhi oleh model, data, dan konfigurasi eksperimen, termasuk cara mengurai keluaran model (Laskar et al., 2024). Penggunaan LLM sebagai penilai berpotensi mengurangi kebutuhan evaluasi manual, tetapi reliabilitasnya tetap perlu diuji terhadap acuan yang dapat dipertanggungjawabkan (Pan et al., 2024).
+
+Hasil penelitian evaluasi heuristik berbasis LLM masih beragam. Guerino et al. (2025) membandingkan evaluasi heuristik GPT-4o dengan evaluator manusia pada antarmuka web. GPT-4o hanya mengidentifikasi 21,2\% masalah yang ditemukan evaluator manusia dan menghasilkan sejumlah temuan positif palsu. Kinerjanya juga berbeda antarheuristik: model lebih baik pada aspek visual tertentu, tetapi lebih lemah pada aspek kontrol, fleksibilitas, dan efisiensi pengguna. Zhong et al. (2025) memperoleh hasil yang lebih positif. Evaluasi heuristik sintetis berbasis LLM dalam penelitian mereka menemukan 73\% dan 77\% masalah pada dua aplikasi, lebih tinggi daripada lima evaluator manusia yang menemukan 57\% dan 63\%. Evaluasi sintetis tersebut masih kesulitan pada beberapa komponen UI, konvensi desain, dan pelanggaran yang mencakup beberapa layar. Platt et al. (2025) melaporkan bahwa konsistensi penilaian tingkat keparahan (\asing{severity}) antarpengulangan jauh lebih rendah daripada konsistensi deteksi masalah. Perbedaan hasil antarpenelitian ini menegaskan pentingnya metrik yang memperhitungkan kesepakatan kebetulan, seperti Cohen's kappa, di samping \asing{precision} dan \asing{recall}.
+
+Persoalan lain yang relevan adalah kelengkapan label acuan. Banyak sumber data evaluasi heuristik, seperti studi kasus atau dataset pola desain, hanya mencatat masalah yang ditemukan dan tidak menyatakan secara eksplisit bahwa heuristik lain bebas masalah. Data seperti ini termasuk data positif dan tak berlabel (\asing{positive and unlabeled data}). Elkan dan Noto (2008) menunjukkan bahwa pengklasifikasi yang dilatih dengan menganggap data tak berlabel sebagai negatif menghasilkan peluang yang bias, dan koreksinya mensyaratkan bahwa contoh positif yang berlabel dipilih secara acak dari seluruh contoh positif. Syarat tersebut sulit dipenuhi oleh data evaluasi heuristik dari sumber eksternal, sebagaimana dibahas pada Subbab~\ref{sec:data-latih}.
+
+\section{Penelitian Terdahulu dan Posisi Penelitian}\label{sec:terdahulu}
+
+Ringkasan penelitian terdahulu yang paling relevan disajikan pada Tabel~\ref{tab:terdahulu}. Tabel disusun berdasarkan fokus, bentuk masukan, model dan mekanisme agregasi, serta temuan utama setiap penelitian.
+
+\begin{longtable}{@{}p{2.2cm}p{3.5cm}p{3.0cm}p{4.0cm}@{}}
+\caption{Penelitian terdahulu yang relevan}\label{tab:terdahulu}\\
+\toprule
+\textbf{Peneliti} & \textbf{Fokus dan masukan} & \textbf{Model dan agregasi} & \textbf{Temuan utama} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{l}{\small Tabel \thetable\ (lanjutan)}\\
+\toprule
+\textbf{Peneliti} & \textbf{Fokus dan masukan} & \textbf{Model dan agregasi} & \textbf{Temuan utama} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Duan et al. (2024a) & Dataset kritik desain UI \asing{mobile}; tangkapan layar & MLLM \asing{proprietary}; tanpa agregasi & \asing{Few-shot} dengan \asing{visual prompting} meningkatkan kinerja 55\% dibandingkan \asing{zero-shot}, tetapi masih di bawah manusia. \\
+Duan et al. (2024b) & Kritik desain beserta lokasi elemen; tangkapan layar dan pedoman desain & MLLM \asing{proprietary}; penyempurnaan iteratif & \asing{Visual prompting} dan iterasi menghasilkan kritik beserta lokasi elemen. \\
+Guerino et al. (2025) & Evaluasi heuristik web dibandingkan dengan ahli; tangkapan layar & GPT-4o; tanpa agregasi & Hanya 21,2\% masalah ahli ditemukan; banyak positif palsu. \\
+Zhong et al. (2025) & Evaluasi heuristik sintetis dibandingkan dengan manusia; tangkapan layar & GPT-4, Gemini 1.5 Pro, Claude 3.5 Sonnet; perbandingan antarmodel & Menemukan 73--77\% masalah, melampaui lima evaluator manusia; lemah pada pelanggaran lintas layar. \\
+Platt et al. (2025) & Deteksi masalah \asing{usability} dari kode sumber 30 situs & GPT-4o; tiga pengulangan & Konsistensi deteksi moderat ($\kappa$ = 0,50); \asing{severity} tidak konsisten. \\
+Farias et al. (2026) & Strategi \asing{prompting} untuk evaluasi heuristik web; 12 tangkapan layar \asing{e-commerce} & LLM \asing{proprietary} tunggal; tanpa agregasi & \asing{Recall} 0,622--0,757; \asing{precision} 0,348--0,400; $\kappa$ 0,085--0,192. \\
+Lubos et al. (2026) & Rekomendasi perbaikan \asing{usability}; konteks aplikasi dan rekaman layar & MLLM; tanpa agregasi & MLLM mampu mengidentifikasi masalah berdasarkan heuristik Nielsen dan memberi rekomendasi. \\
+Lee et al. (2026) & Evaluasi heuristik dengan dua agen; representasi desain & LLM; supervisi manusia & Supervisi manusia meningkatkan kesesuaian dengan evaluator manusia. \\
+Trad dan Chehab (2025) & \asing{Majority voting} antar-LLM; URL \asing{phishing} & Beberapa LLM; \asing{majority voting} & \asing{Ensemble} bermanfaat jika kinerja anggota sebanding. \\
+\textbf{Penelitian ini} & Evaluasi heuristik web; tangkapan layar dan kartu konteks & Tiga MLLM \asing{open-weight} 4--5,6B; \asing{voting} mayoritas dan regresi logistik dengan tuning bersarang & Model diukur sebagai evaluator tambahan, terhadap gabungan temuan anotator, dan terhadap label pakar Farias; pengaruh aturan label dikuantifikasi. \\
+\end{longtable}
+
+Berdasarkan Tabel~\ref{tab:terdahulu}, penelitian ini berbeda dari penelitian sebelumnya dalam empat hal. Pertama, penelitian evaluasi heuristik sebelumnya (Guerino et al., 2025; Zhong et al., 2025; Farias et al., 2026) bergantung pada satu model \asing{proprietary}, sedangkan penelitian ini menggabungkan tiga MLLM \asing{open-weight} berukuran kecil dari keluarga berbeda. Kedua, penggabungan tidak hanya dilakukan dengan \asing{voting} berbobot sama, tetapi juga dengan agregator regresi logistik yang hiperparameternya dipilih melalui validasi silang bersarang sehingga perkiraan kinerjanya tidak bias oleh proses penyetelan. Ketiga, berbeda dengan Lee et al. (2026) yang membagi tahapan kerja antaragen dan bergantung pada supervisi manusia, penelitian ini menggunakan beberapa evaluator paralel yang bekerja secara independen dan keputusannya digabungkan secara otomatis. Keempat, penelitian ini tidak memperlakukan label manusia sebagai kebenaran tunggal. Kinerja model dianalisis dengan beberapa cara pembentukan label dan dibandingkan dengan kesepakatan antarmanusia, sesuai dengan temuan tentang \asing{evaluator effect} (Hertzum dan Jacobsen, 2001).

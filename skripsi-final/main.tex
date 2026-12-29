@@ -1,0 +1,200 @@
+% =====================================================================
+% Naskah Skripsi Ilmiah Akademik - Program Studi Ilmu Komputer
+% Departemen Ilmu Komputer dan Elektronika, FMIPA UGM
+% Dian Kartika Putri (23/512622/PA/21892)
+%
+% Format mengikuti Panduan Tugas Akhir Program Sarjana DIKE (Januari 2025)
+% dan Template TA 2025.
+% Kompilasi: pdflatex main.tex (jalankan tiga kali agar daftar isi,
+% daftar tabel/gambar/lampiran, dan rujukan silang terisi).
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------- Saklar catatan penulis ----------------------------------
+% Catatan penulis (kotak abu-abu) menandai bagian yang masih perlu
+% dilengkapi atau angka yang masih sementara. Ubah \tampilcatatantrue
+% menjadi \tampilcatatanfalse untuk menyembunyikan semuanya sekaligus.
+\newif\iftampilcatatan
+\tampilcatatantrue
+
+% ---------- Huruf, bahasa, tata letak --------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{textcomp}
+\usepackage{mathptmx}                % Times New Roman, 12 pt
+\usepackage{courier}                 % huruf berbeda untuk kode dan algoritma
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\le}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\ge}}
+\DeclareUnicodeCharacter{03BA}{\ensuremath{\kappa}}
+\DeclareUnicodeCharacter{03C4}{\ensuremath{\tau}}
+\DeclareUnicodeCharacter{2014}{---}
+\DeclareUnicodeCharacter{2013}{--}
+\usepackage[english]{babel}
+\babelprovide[main,import]{indonesian}
+\usepackage[a4paper,left=4cm,top=4cm,right=3cm,bottom=3cm,headsep=0.8cm,footskip=1.2cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{1.27cm}       % alinea baru pada ketukan ke-6
+\setlength{\parskip}{0pt}
+\usepackage{indentfirst}             % kalimat pertama setelah judul juga menjorok
+
+% ---------- Matematika, tabel, gambar, kode --------------------------
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array,booktabs,longtable,tabularx,multirow,makecell}
+\usepackage{enumitem}
+\setlist{itemsep=0pt,topsep=4pt,parsep=0pt}
+\usepackage{xcolor}
+\usepackage{fvextra}
+\usepackage[most]{tcolorbox}
+\usepackage{etoolbox}
+\usepackage{calc}
+\numberwithin{equation}{chapter}     % (3.1), (3.2), ... di tepi kanan
+
+% Judul tabel dan gambar: tebal, tanpa titik, satu spasi.
+\usepackage{caption}
+\DeclareCaptionLabelSeparator{spasi}{\enspace}
+\captionsetup{font={small,bf,singlespacing},labelfont=bf,textfont=bf,
+  labelsep=spasi,justification=centering,singlelinecheck=true}
+\captionsetup[table]{position=top,skip=6pt}
+\captionsetup[figure]{position=bottom,skip=6pt}
+\setlength{\LTcapwidth}{\textwidth}
+
+% Algoritma dan kode program sebagai objek bernomor per bab.
+\usepackage{newfloat}
+\DeclareFloatingEnvironment[fileext=loalg,listname={DAFTAR ALGORITMA},name=Algoritma,within=chapter,placement=H]{algoritma}
+\DeclareFloatingEnvironment[fileext=lokode,listname={DAFTAR KODE PROGRAM},name=Kode Program,within=chapter,placement=H]{kodeprogram}
+\captionsetup[algoritma]{position=top,skip=4pt}
+\captionsetup[kodeprogram]{position=top,skip=4pt}
+\fvset{fontsize=\footnotesize,frame=single,framesep=6pt,rulecolor=\color{black!55},
+  breaklines=true,breakanywhere=true,numbers=left,numbersep=6pt,xleftmargin=16pt}
+\AtBeginEnvironment{longtable}{\small\setstretch{1.0}}
+\AtBeginEnvironment{tabular}{\setstretch{1.0}}
+\AtBeginEnvironment{tabularx}{\setstretch{1.0}}
+\setlength{\emergencystretch}{3em}
+
+% ---------- Tautan ----------------------------------------------------
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+
+% ---------- Judul bab, subbab, dan anak subbab -----------------------
+\usepackage{titlesec}
+% Judul bab: huruf besar, tebal, 14 pt, simetris, tanpa titik.
+\titleformat{\chapter}[display]
+  {\centering\bfseries\fontsize{14}{17}\selectfont}
+  {BAB \thechapter}{6pt}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-20pt}{24pt}
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+\AtBeginDocument{\renewcommand{\thealgoritma}{\arabic{chapter}.\arabic{algoritma}}\renewcommand{\thekodeprogram}{\arabic{chapter}.\arabic{kodeprogram}}}
+% Subbab: tebal, setiap kata diawali huruf besar (ditulis langsung di teks).
+\titleformat{\section}{\bfseries\normalsize\singlespacing}{\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+% Anak subbab: tebal, hanya kata pertama berhuruf besar.
+\titleformat{\subsection}{\bfseries\normalsize\singlespacing}{\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+% Bagian di bawah anak subbab: tanpa nomor, tebal.
+\titleformat{\subsubsection}{\bfseries\normalsize}{}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{8pt}{2pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% ---------- Penomoran halaman -----------------------------------------
+% Halaman judul bab: nomor di bawah tengah. Halaman berikutnya: kanan atas.
+\usepackage{fancyhdr}
+\fancypagestyle{isi}{\fancyhf{}\fancyhead[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\fancypagestyle{awal}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Daftar isi, tabel, gambar --------------------------------
+\usepackage{tocloft}
+\renewcommand{\cfttoctitlefont}{\hfill\bfseries\fontsize{14}{17}\selectfont}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftlottitlefont}{\hfill\bfseries\fontsize{14}{17}\selectfont}
+\renewcommand{\cftafterlottitle}{\hfill}
+\renewcommand{\cftloftitlefont}{\hfill\bfseries\fontsize{14}{17}\selectfont}
+\renewcommand{\cftafterloftitle}{\hfill}
+\setlength{\cftbeforetoctitleskip}{-20pt}
+\setlength{\cftbeforelottitleskip}{-20pt}
+\setlength{\cftbeforeloftitleskip}{-20pt}
+\renewcommand{\cftchappresnum}{BAB~}
+\newlength{\babnumwidth}\settowidth{\babnumwidth}{\bfseries BAB VIII\quad}
+\setlength{\cftchapnumwidth}{\babnumwidth}
+\renewcommand{\cftchapaftersnum}{}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cfttabpresnum}{Tabel~}
+\renewcommand{\cftfigpresnum}{Gambar~}
+\newlength{\capnumwidth}\settowidth{\capnumwidth}{Gambar~5.10\quad}
+\setlength{\cfttabnumwidth}{\capnumwidth}\setlength{\cftfignumwidth}{\capnumwidth}
+\setlength{\cfttabindent}{0pt}\setlength{\cftfigindent}{0pt}
+\renewcommand{\cftchapfont}{\bfseries}
+% Nomor bab di daftar isi ditulis dengan angka Romawi besar.
+\makeatletter
+\renewcommand{\cftchappresnum}{BAB~}
+\let\oldnumberline\numberline
+\makeatother
+
+% Daftar lampiran
+\newcommand{\listlampiranname}{DAFTAR LAMPIRAN}
+\newlistof{lampiran}{lol}{\listlampiranname}
+\renewcommand{\cftloltitlefont}{\hfill\bfseries\fontsize{14}{17}\selectfont}
+\renewcommand{\cftafterloltitle}{\hfill}
+\setlength{\cftbeforeloltitleskip}{-20pt}
+
+% ---------- Istilah --------------------------------------------------
+\addto\captionsindonesian{%
+  \renewcommand{\contentsname}{DAFTAR ISI}%
+  \renewcommand{\listtablename}{DAFTAR TABEL}%
+  \renewcommand{\listfigurename}{DAFTAR GAMBAR}%
+  \renewcommand{\figurename}{Gambar}%
+  \renewcommand{\tablename}{Tabel}}
+
+% ---------- Perintah bantu -------------------------------------------
+\newcommand{\asing}[1]{\textit{#1}}          % istilah asing: miring
+\newcommand{\kode}[1]{\texttt{#1}}           % nama berkas, fungsi, kolom
+\newcommand{\Hh}[1]{H#1}
+\newcommand{\desimal}[1]{#1}
+\newtcolorbox{kotakcatatan}{colback=black!6,colframe=black!45,boxrule=0.5pt,
+  arc=1pt,left=4pt,right=4pt,top=3pt,bottom=3pt,fontupper=\small\singlespacing}
+\newcommand{\catatanpenulis}[1]{\iftampilcatatan\par\begin{kotakcatatan}\textbf{Catatan penulis:} #1\end{kotakcatatan}\par\fi}
+
+% Daftar pustaka: satu spasi, jarak 1,5 spasi antarpustaka, indentasi gantung.
+\newenvironment{daftarpustaka}
+  {\par\setlength{\parindent}{-1.27cm}\setlength{\leftskip}{1.27cm}%
+   \setlength{\parskip}{9pt}\singlespacing\raggedright}
+  {\par}
+
+% Lampiran
+\newcommand{\lampiran}[2]{%
+  \refstepcounter{lampiran}%
+  \chapter*{LAMPIRAN #1\protect\newline \MakeUppercase{#2}}%
+  \addcontentsline{toc}{chapter}{LAMPIRAN #1\quad #2}%
+  \addcontentsline{lol}{lampiran}{\protect\makebox[2.4cm][l]{Lampiran #1}#2}%
+  \setcounter{table}{0}\setcounter{figure}{0}\setcounter{equation}{0}%
+  \renewcommand{\thetable}{#1.\arabic{table}}%
+  \renewcommand{\thefigure}{#1.\arabic{figure}}%
+  \renewcommand{\theequation}{#1.\arabic{equation}}%
+  \thispagestyle{plain}}
+
+\begin{document}
+\input{frontmatter}
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{isi}
+\input{bab1}
+\input{bab2}
+\input{bab3}
+\input{bab4}
+\input{bab5}
+\input{bab6}
+\input{pustaka}
+\input{lampiran}
+\end{document}
