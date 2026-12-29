@@ -2,12 +2,12 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {kodeprogram}{\numberline {4.1}{\ignorespaces Tabel status per heuristik dan tabel temuan pada basis data anotasi}}{35}{kodeprogram.caption.21}%
-\contentsline {kodeprogram}{\numberline {4.2}{\ignorespaces Validasi kelengkapan pada fungsi pengiriman tangkapan layar (dipersingkat)}}{36}{kodeprogram.caption.22}%
-\contentsline {kodeprogram}{\numberline {4.3}{\ignorespaces Pengolahan gambar sebelum dikirim ke model}}{38}{kodeprogram.caption.24}%
-\contentsline {kodeprogram}{\numberline {4.4}{\ignorespaces Pemuatan model dan fungsi pembangkitan teks untuk Qwen3-VL (Gemma~3 serupa)}}{39}{kodeprogram.caption.25}%
-\contentsline {kodeprogram}{\numberline {4.5}{\ignorespaces Perulangan utama inferensi yang dapat dilanjutkan (dipersingkat)}}{40}{kodeprogram.caption.26}%
-\contentsline {kodeprogram}{\numberline {4.6}{\ignorespaces Penguraian keluaran model menjadi daftar temuan (dipersingkat)}}{41}{kodeprogram.caption.27}%
-\contentsline {kodeprogram}{\numberline {4.7}{\ignorespaces Pemilihan hiperparameter dengan validasi silang dalam (dipersingkat)}}{42}{kodeprogram.caption.28}%
+\contentsline {kodeprogram}{\numberline {4.1}{\ignorespaces Tabel status per heuristik dan tabel temuan pada basis data anotasi}}{35}{kodeprogram.caption.22}%
+\contentsline {kodeprogram}{\numberline {4.2}{\ignorespaces Validasi kelengkapan pada fungsi pengiriman tangkapan layar (dipersingkat)}}{36}{kodeprogram.caption.23}%
+\contentsline {kodeprogram}{\numberline {4.3}{\ignorespaces Pengolahan gambar sebelum dikirim ke model}}{38}{kodeprogram.caption.25}%
+\contentsline {kodeprogram}{\numberline {4.4}{\ignorespaces Pemuatan model dan fungsi pembangkitan teks untuk Qwen3-VL (Gemma~3 serupa)}}{39}{kodeprogram.caption.26}%
+\contentsline {kodeprogram}{\numberline {4.5}{\ignorespaces Perulangan utama inferensi yang dapat dilanjutkan (dipersingkat)}}{40}{kodeprogram.caption.27}%
+\contentsline {kodeprogram}{\numberline {4.6}{\ignorespaces Penguraian keluaran model menjadi daftar temuan (dipersingkat)}}{41}{kodeprogram.caption.28}%
+\contentsline {kodeprogram}{\numberline {4.7}{\ignorespaces Pemilihan hiperparameter dengan validasi silang dalam (dipersingkat)}}{42}{kodeprogram.caption.29}%
 \addvspace {10\p@ }
 \addvspace {10\p@ }
